@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_fields.html" import fields %}
+{% set heading = (table.singular ~ ' düzenle') if row_id else ('Yeni ' ~ table.singular | lower) %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    {% if table.trail %}<p class="eyebrow">{{ table.trail }}</p>{% endif %}
+    <h1>{{ heading }}</h1>
+  </div>
+</header>
+
+{% if errors %}
+<p class="flash flash-error" role="alert">Kaydedilmedi. İşaretli alanları düzelt.</p>
+{% endif %}
+
+<form class="record-form" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ fields(columns, raw, errors, options) }}
+  <div class="form-actions">
+    <button type="submit" class="primary">{{ 'Değişiklikleri kaydet' if row_id else 'Ekle' }}</button>
+    <a href="{{ back or url_for('records.list_view', name=table.name) }}">Vazgeç</a>
+    {% if row_id %}
+    <a class="danger-link" href="{{ url_for('records.delete_view', name=table.name, row_id=row_id) }}">Bu kaydı sil</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

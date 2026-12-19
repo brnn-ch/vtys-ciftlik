@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ table.singular }} sil{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    {% if table.trail %}<p class="eyebrow">{{ table.trail }}</p>{% endif %}
+    <h1>{{ table.singular }} silinsin mi?</h1>
+  </div>
+</header>
+<p>Bu işlem geri alınamaz.{% if table.name == 'Satis' %} Satışın kalemleri de silinir.{% endif %}</p>
+<dl class="summary">
+  {% for c in table.list_columns %}
+  <div>
+    <dt>{{ c.label }}</dt>
+    <dd>{{ summary[c.alias] | cell(c.kind) }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+<form method="post" class="form-actions">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="danger">{{ table.singular }} kaydını sil</button>
+  <a href="{{ back }}">Vazgeç</a>
+</form>
+{% endblock %}

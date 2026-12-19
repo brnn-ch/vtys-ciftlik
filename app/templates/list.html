@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ table.label }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    {% if table.trail %}<p class="eyebrow">{{ table.trail }}</p>{% endif %}
+    <h1>{{ table.label }}</h1>
+    <p class="subtitle">{{ table.description }}</p>
+  </div>
+  <a class="button primary" href="{{ url_for('records.create_view', name=table.name) }}">{{ icon('arti') }}Yeni {{ table.singular | lower }}</a>
+</header>
+
+<section class="panel">
+<div class="toolbar">
+  {% if tabs %}
+  <nav class="tabs" aria-label="{{ table.label }} gruplar">
+    <a href="{{ url_for('records.list_view', name=table.name, q=search or None) }}" {% if not tab %}aria-current="page"{% endif %}>Hepsi <span class="tab-count">{{ all_count }}</span></a>
+    {% for value, count in tabs %}
+    <a href="{{ url_for('records.list_view', name=table.name, q=search or None, sekme=value) }}" {% if tab == value %}aria-current="page"{% endif %}>{{ value }} <span class="tab-count">{{ count }}</span></a>
+    {% endfor %}
+  </nav>
+  {% else %}
+  <p class="toolbar-count">{{ total | cell('decimal') }} kayıt</p>
+  {% endif %}
+
+  <form class="search" method="get" role="search">
+    {% if tab %}<input type="hidden" name="sekme" value="{{ tab }}">{% endif %}
+    <label class="visually-hidden" for="q">{{ table.label }} içinde ara</label>
+    <span class="search-box">
+      {{ icon('ara') }}
+      <input id="q" name="q" type="search" value="{{ search }}" maxlength="100" placeholder="{{ table.label }} içinde ara">
+    </span>
+    <button type="submit">Ara</button>
+    {% if search %}<a href="{{ url_for('records.list_view', name=table.name, sekme=tab) }}">Temizle</a>{% endif %}
+  </form>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+  <table class="data">
+    <thead>
+      <tr>
+        {% for c in table.list_columns %}
+        <th scope="col" class="{{ c.kind }}">{{ c.label }}</th>
+        {% endfor %}
+        {% if table.name == 'Ekim' %}<th scope="col">Büyüme</th>{% endif %}
+        <th scope="col"><span class="visually-hidden">İşlemler</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for c in table.list_columns %}
+        <td class="{{ c.kind }}">{% if c.kind == 'tag' %}<span class="tag tag-{{ row[c.alias] | tone }}">{{ row[c.alias] }}</span>{% else %}{{ row[c.alias] | cell(c.kind) }}{% endif %}</td>
+        {% endfor %}
+        {% if table.name == 'Ekim' %}
+        {% set percent = row | growth %}
+        <td class="growth-cell">
+          {% if percent is not none %}
+          <progress class="growth{% if percent == 100 %} done{% endif %}" max="100" value="{{ percent }}" aria-label="Büyüme yüzde {{ percent }}">{{ percent }}%</progress>
+          <span class="growth-text">%{{ percent }}</span>
+          {% else %}<span class="growth-text">İptal</span>{% endif %}
+        </td>
+        {% endif %}
+        <td class="actions">
+          {% if table.name == 'Satis' %}
+          <a href="{{ url_for('records.sale_view', row_id=row.Id) }}">Kalemler</a>
+          {% endif %}
+          <a href="{{ url_for('records.edit_view', name=table.name, row_id=row.Id) }}">Düzenle</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_count > 1 %}
+<nav class="pager" aria-label="Sayfalar">
+  {% if page > 1 %}
+  <a href="{{ url_for('records.list_view', name=table.name, q=search or None, sekme=tab, sayfa=page - 1) }}">Önceki sayfa</a>
+  {% endif %}
+  <span>Sayfa {{ page }} / {{ page_count }}</span>
+  {% if page < page_count %}
+  <a href="{{ url_for('records.list_view', name=table.name, q=search or None, sekme=tab, sayfa=page + 1) }}">Sonraki sayfa</a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% elif tab and not search %}
+<p class="empty"><span class="empty-icon">{{ icon(table.icon or 'ozet') }}</span>"{{ tab }}" grubunda kayıt yok.</p>
+{% elif search %}
+<p class="empty"><span class="empty-icon">{{ icon('ara') }}</span>"{{ search }}" için kayıt bulunamadı. Başka bir kelimeyle ara.</p>
+{% else %}
+<p class="empty"><span class="empty-icon">{{ icon(table.icon or 'ozet') }}</span>Henüz kayıt yok. İlk kaydı "Yeni {{ table.singular | lower }}" ile ekle.</p>
+{% endif %}
+</section>
+{% endblock %}

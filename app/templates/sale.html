@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_fields.html" import fields %}
+{% block title %}Satış {{ sale.Id }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    {% if table.trail %}<p class="eyebrow">{{ table.trail }}</p>{% endif %}
+    <h1>{{ sale.MusteriAdi }}, {{ sale.Tarih | cell('date') }}</h1>
+  </div>
+  <a class="button" href="{{ url_for('records.edit_view', name='Satis', row_id=sale.Id) }}">Satışı düzenle</a>
+</header>
+
+{# Same cards as the summary page: the total is the highlighted one. #}
+<div class="stats">
+  <section class="card kpi featured">
+    <h2 class="card-title">Toplam</h2>
+    <p class="kpi-value">{{ sale.Toplam | cell('decimal') }}<span class="unit">TL</span></p>
+  </section>
+  <section class="card kpi">
+    <h2 class="card-title">Kalem</h2>
+    <p class="kpi-value">{{ sale.KalemSayisi | cell('decimal') }}</p>
+  </section>
+  <section class="card kpi">
+    <h2 class="card-title">Ödeme</h2>
+    <p class="kpi-value"><span class="tag tag-{{ sale.OdemeTuru | tone }}">{{ sale.OdemeTuru }}</span></p>
+  </section>
+</div>
+
+<h2>Kalemler</h2>
+{% if items %}
+<div class="table-wrap">
+  <table class="data">
+    <thead>
+      <tr>
+        {% for c in item_table.list_columns %}
+        <th scope="col" class="{{ c.kind }}">{{ c.label }}</th>
+        {% endfor %}
+        <th scope="col"><span class="visually-hidden">İşlemler</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in items %}
+      <tr>
+        {% for c in item_table.list_columns %}
+        <td class="{{ c.kind }}">{% if c.kind == 'tag' %}<span class="tag tag-{{ row[c.alias] | tone }}">{{ row[c.alias] }}</span>{% else %}{{ row[c.alias] | cell(c.kind) }}{% endif %}</td>
+        {% endfor %}
+        <td class="actions">
+          <a href="{{ url_for('records.edit_view', name='SatisKalemi', row_id=row.Id) }}">Düzenle</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty">Bu satışta henüz kalem yok. Aşağıdaki formla ilk kalemi ekle.</p>
+{% endif %}
+
+<h2>Kalem ekle</h2>
+{% if errors %}
+<p class="flash flash-error" role="alert">Kalem eklenmedi. İşaretli alanları düzelt.</p>
+{% endif %}
+<form class="record-form inline-form" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ fields(columns, raw, errors, options) }}
+  <div class="form-actions">
+    <button type="submit" class="primary">Kalemi ekle</button>
+  </div>
+</form>
+
+<p><a href="{{ url_for('records.list_view', name='Satis') }}">Bütün satışlara dön</a></p>
+{% endblock %}

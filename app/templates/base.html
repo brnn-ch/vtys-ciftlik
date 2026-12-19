@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+{% from "_icons.html" import icon %}
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Çiftlik{% endblock %} - Çiftlik kayıtları</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
+</head>
+<body class="{% if session.user %}with-menu{% else %}bare{% endif %}">
+  {% include "_icons.html" %}
+  <a class="skip-link" href="#content">İçeriğe geç</a>
+  {% if session.user %}
+  <nav class="topbar" aria-label="Ana menü">
+    <a class="brand" href="{{ url_for('records.index') }}">
+      <span class="brand-mark">{{ icon('ekim') }}</span>
+      <span>Çiftlik kayıtları</span>
+    </a>
+    {# Tables sit in one dropdown per group. <details name="menu"> lets only
+       one dropdown stay open at a time, with no JavaScript. #}
+    <ul class="nav-tabs">
+      <li><a class="nav-tab" href="{{ url_for('records.index') }}"
+             {% if request.endpoint == 'records.index' %}aria-current="page"{% endif %}>Özet</a></li>
+      {% for group, tables in menu_groups %}
+      {% set ns = namespace(current=false, count=0) %}
+      {% for t in tables %}
+        {% if table is defined and (table.name == t.name or table.parent == t.name) %}{% set ns.current = true %}{% endif %}
+        {% set ns.count = ns.count + (menu_badges.get(t.name) or 0) %}
+      {% endfor %}
+      <li>
+        <details class="drop" name="menu">
+          <summary{% if ns.current %} class="current"{% endif %}>{{ group }}
+            {% if ns.count %}<span class="dot-count" aria-hidden="true"></span>{% endif %}
+            {{ icon('acilir', 'icon caret') }}</summary>
+          <ul class="drop-menu">
+            {% for t in tables %}
+            <li><a href="{{ url_for('records.list_view', name=t.name) }}"
+                   {% if table is defined and (table.name == t.name or table.parent == t.name) %}aria-current="page"{% endif %}>
+                {{ icon(t.icon) }}<span>{{ t.label }}</span>
+                {% if menu_badges.get(t.name) %}<span class="badge" aria-label="{{ menu_badges[t.name] }} devam ediyor">{{ menu_badges[t.name] }}</span>{% endif %}
+            </a></li>
+            {% endfor %}
+          </ul>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    <form class="logout" method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="avatar" aria-hidden="true">{{ session.user[:1] | upper }}</span>
+      <span class="who">{{ session.user }}</span>
+      <button type="submit" class="icon-button" title="Çıkış yap">{{ icon('cikis') }}<span class="visually-hidden">Çıkış yap</span></button>
+    </form>
+  </nav>
+  {% endif %}
+  <main id="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{# Line icons drawn for this app, used with <svg><use href="#i-name"/></svg>. #}
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-ozet" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-sera" viewBox="0 0 24 24"><path d="M3 20v-8a9 7.5 0 0 1 18 0v8"/><path d="M2 20h20"/><path d="M12 4.5V20"/><path d="M7 7l0 13M17 7v13"/></symbol>
+  <symbol id="i-parsel" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/></symbol>
+  <symbol id="i-urun" viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l7-7"/></symbol>
+  <symbol id="i-ekim" viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 13c0-4 3-7 8-7 0 5-3 8-8 7z"/><path d="M12 15c0-3-2.5-6-7-6 0 4 2.5 6.5 7 6z"/></symbol>
+  <symbol id="i-sulama" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
+  <symbol id="i-gubre" viewBox="0 0 24 24"><path d="M9 3h6l-1 3h-4z"/><path d="M8 6h8l2.5 4.5V19a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8.5z"/><path d="M9 14h6"/></symbol>
+  <symbol id="i-hasat" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5z"/><path d="M7.5 10l4-6M16.5 10l-4-6"/><path d="M9 14v3M15 14v3"/></symbol>
+  <symbol id="i-musteri" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></symbol>
+  <symbol id="i-satis" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-arti" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-yukari" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-asagi" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-acilir" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+  <symbol id="i-ara" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-cikis" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></symbol>
+</svg>
+{% macro icon(name, cls='icon') %}<svg class="{{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>{% endmacro %}

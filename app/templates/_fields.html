@@ -1,0 +1,46 @@
+{% macro fields(columns, raw, errors, options) %}
+{% for c in columns %}
+{% set value = raw.get(c.name, '') %}
+{% set error = errors.get(c.name) %}
+{% set describedby = 'error-' ~ c.name if error else None %}
+<div class="field field-{{ c.kind }}{% if error %} has-error{% endif %}">
+  {% if c.kind == 'bool' %}
+  <label class="check">
+    <input type="checkbox" id="{{ c.name }}" name="{{ c.name }}" value="on"
+           {% if value %}checked{% endif %}
+           {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}>
+    {{ c.label }}
+  </label>
+  {% else %}
+  <label for="{{ c.name }}">{{ c.label }}{% if not c.required %} <span class="optional">(isteğe bağlı)</span>{% endif %}</label>
+  {% if c.kind == 'choice' or c.kind == 'fk' %}
+  <select id="{{ c.name }}" name="{{ c.name }}"
+          {% if c.required %}required{% endif %}
+          {% if error %}aria-invalid="true"{% endif %}
+          {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}>
+    <option value="">{{ 'Seç' if c.required else 'Yok' }}</option>
+    {% if c.kind == 'fk' %}
+    {% for key, label in options[c.name] %}
+    <option value="{{ key }}" {% if key | string == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+    {% else %}
+    {% for choice in c.choices %}
+    <option value="{{ choice }}" {% if choice == value %}selected{% endif %}>{{ choice }}</option>
+    {% endfor %}
+    {% endif %}
+  </select>
+  {% else %}
+  <input id="{{ c.name }}" name="{{ c.name }}" value="{{ value }}"
+         type="{{ 'date' if c.kind == 'date' else 'text' }}"
+         {% if c.kind == 'decimal' %}inputmode="decimal" autocomplete="off"{% endif %}
+         {% if c.max_length %}maxlength="{{ c.max_length }}"{% endif %}
+         {% if c.name == 'Telefon' %}inputmode="tel" autocomplete="tel"{% endif %}
+         {% if c.required %}required{% endif %}
+         {% if error %}aria-invalid="true"{% endif %}
+         {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}>
+  {% endif %}
+  {% endif %}
+  {% if error %}<p class="field-error" id="{{ describedby }}">{{ error }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endmacro %}

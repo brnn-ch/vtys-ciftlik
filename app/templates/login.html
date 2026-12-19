@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Giriş{% endblock %}
+{% block content %}
+{% from "_icons.html" import icon %}
+<span class="brand-mark login-mark" aria-hidden="true">{{ icon('ekim') }}</span>
+<h1>Giriş yap</h1>
+<form method="post" action="{{ url_for('auth.login') }}">
+  {{ form.hidden_tag() }}
+  <p>
+    {{ form.username.label }}
+    {{ form.username(autocomplete="username", required=true) }}
+  </p>
+  <p>
+    {{ form.password.label }}
+    {{ form.password(autocomplete="current-password", required=true) }}
+  </p>
+  <button type="submit">Giriş yap</button>
+</form>
+{% endblock %}

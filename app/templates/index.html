@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Özet{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Özet • {{ today | cell('date') }}</p>
+    <h1>{{ title }}</h1>
+    <p class="subtitle">{{ today.year }} başından bugüne ekim, hasat ve satış.</p>
+  </div>
+  <a class="button primary" href="{{ url_for('records.create_view', name='Satis') }}">{{ icon('arti') }}Yeni satış</a>
+</header>
+
+<div class="dash">
+
+  {% for f in key_figures %}
+  <section class="card kpi{% if loop.first %} featured{% endif %}">
+    <div class="kpi-head">
+      <h2 class="card-title">{{ f.label }}</h2>
+      {% if f.spark %}
+      <svg class="spark" viewBox="0 0 120 36" aria-hidden="true">
+        {% if loop.first %}<defs><linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-lime"/><stop offset="1" class="stop-clear"/></linearGradient></defs>{% endif %}
+        <path class="spark-area" d="{{ f.spark_area }}"/><path class="spark-line" d="{{ f.spark }}"/>
+      </svg>
+      {% endif %}
+    </div>
+    {# "830.451 TL": the number is large and thin, the unit small and grey. #}
+    {% set number, _, unit = f.value.partition(' ') %}
+    <p class="kpi-value">{{ number }}{% if unit %}<span class="unit">{{ unit }}</span>{% endif %}</p>
+    <p class="kpi-note">
+      {% if f.change is not none %}
+      <span class="change {{ 'up' if f.change >= 0 else 'down' }}">{{ icon('yukari' if f.change >= 0 else 'asagi') }}%{{ f.change | abs | one_decimal }}</span>
+      {% endif %}
+      {{ f.note }}
+    </p>
+  </section>
+  {% endfor %}
+
+  <section class="card wide">
+    <header class="card-head">
+      <div>
+        <h2 class="card-title">Aylık satış geliri</h2>
+        <p class="card-sub">{{ revenue_range }}, TL</p>
+      </div>
+      <a class="card-link" href="{{ url_for('records.list_view', name='Satis') }}" title="Satışlara git">{{ icon('ok') }}<span class="visually-hidden">Satışlara git</span></a>
+    </header>
+    <svg class="bars" viewBox="0 0 600 220" role="img" aria-labelledby="bars-title">
+      <title id="bars-title">Son 12 ayın satış geliri; en yüksek ay vurgulu</title>
+      <defs>
+        <linearGradient id="bar-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="stop-lime-soft"/><stop offset="1" class="stop-leaf-soft"/>
+        </linearGradient>
+        <linearGradient id="bar-top" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="stop-lime"/><stop offset="1" class="stop-leaf"/>
+        </linearGradient>
+      </defs>
+      {% for y in [52, 101, 150] %}<line class="grid-line" x1="0" x2="600" y1="{{ y }}" y2="{{ y }}"/>{% endfor %}
+      {% for c in revenue_columns %}
+      <g class="column{% if c.highlight %} highlight{% endif %}">
+        <title>{{ c.label }}: {{ c.value | cell('decimal') }} TL</title>
+        <rect x="{{ c.x }}" y="{{ c.y }}" width="{{ c.width }}" height="{{ c.height }}" rx="{{ [c.width / 2, c.height / 2] | min }}"/>
+        {% if c.highlight %}
+        <rect class="bubble" x="{{ c.x + c.width / 2 - 34 }}" y="{{ c.y - 26 }}" width="68" height="20" rx="10"/>
+        <text class="bubble-text" x="{{ c.x + c.width / 2 }}" y="{{ c.y - 12 }}" text-anchor="middle">{{ (c.value / 1000) | one_decimal }} bin</text>
+        {% endif %}
+        <text class="axis" x="{{ c.x + c.width / 2 }}" y="214" text-anchor="middle">{{ c.label }}</text>
+      </g>
+      {% endfor %}
+    </svg>
+  </section>
+
+  <section class="card narrow">
+    <header class="card-head">
+      <div>
+        <h2 class="card-title">Ürünlere göre gelir</h2>
+        <p class="card-sub">{{ today.year }} başından bugüne</p>
+      </div>
+    </header>
+    {% if product_slices %}
+    <div class="donut-wrap">
+      <svg class="donut" viewBox="0 0 200 200" role="img" aria-labelledby="donut-title">
+        <title id="donut-title">Ürünlere göre satış geliri payları</title>
+        {% for s in product_slices %}
+        <path class="slice slice-{{ s.tone }}" d="{{ s.path }}"><title>{{ s.label }}: %{{ (s.share * 100) | one_decimal }}</title></path>
+        {% endfor %}
+        <text class="donut-big" x="100" y="100" text-anchor="middle">{{ product_slices | length }}</text>
+        <text class="donut-small" x="100" y="120" text-anchor="middle">ürün grubu</text>
+      </svg>
+      <ul class="legend">
+        {% for s in product_slices %}
+        <li><span class="dot dot-{{ s.tone }}"></span><span class="legend-name">{{ s.label }}</span><span class="legend-share">%{{ (s.share * 100) | round | int }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <p class="empty">Bu yıl henüz satış yok.</p>
+    {% endif %}
+  </section>
+
+  {% set ch = chart %}
+  <section class="card full">
+    <header class="card-head">
+      <div>
+        <h2 class="card-title">Ekim takvimi</h2>
+        <p class="card-sub">Her çubuk bir ekim: ekildiği günden hasadına kadar</p>
+      </div>
+      <a class="card-link" href="{{ url_for('records.list_view', name='Ekim') }}" title="Ekimlere git">{{ icon('ok') }}<span class="visually-hidden">Ekimlere git</span></a>
+    </header>
+    <figure class="timeline">
+      <svg viewBox="0 0 {{ ch.WIDTH }} {{ ch.height + 24 }}" role="img" aria-labelledby="timeline-title">
+        <title id="timeline-title">Parsellere göre ekimler, {{ ch.months[0] | month }} ile {{ ch.months[-1] | month }} arası</title>
+        {% for m in ch.months %}
+        {% set mx = ch.x(m) %}
+        <line class="month-line" x1="{{ mx }}" x2="{{ mx }}" y1="{{ ch.HEADER - 6 }}" y2="{{ ch.height }}" />
+        <text class="month" x="{{ mx + 6 }}" y="16">{{ ch.short_month(m) }}{% if m.month == 1 %} {{ m.year }}{% endif %}</text>
+        {% endfor %}
+        {% for row in ch.rows %}
+        {% set top = ch.row_top(loop.index0) %}
+        {% set row_height = row.lanes * ch.LANE %}
+        <text class="plot" x="0" y="{{ top + row_height / 2 + 4 }}">{{ row.plot }}</text>
+        {% for bar in row.bars %}
+        {% set x1 = ch.x(bar.start) %}
+        {% set x2 = ch.x(bar.end) %}
+        {% set y = top + bar.lane * ch.LANE + 3 %}
+        {% set h = ch.LANE - 6 %}
+        <a href="{{ url_for('records.edit_view', name='Ekim', row_id=bar.ekim_id) }}">
+          <title>{{ row.plot }}: {{ bar.product }}, {{ bar.start | cell('date') }} - {{ bar.end | cell('date') }} ({{ bar.status }})</title>
+          <rect class="bar bar-{{ bar.status | tone }}" x="{{ x1 }}" y="{{ y }}" width="{{ [x2 - x1, h] | max }}" height="{{ h }}" rx="{{ h / 2 }}" />
+          {% if x2 - x1 > bar.product | length * 8 + 20 %}
+          <text class="bar-label" x="{{ x1 + 12 }}" y="{{ y + h / 2 + 4 }}">{{ bar.product }}</text>
+          {% endif %}
+        </a>
+        {% endfor %}
+        {% endfor %}
+        {% set tx = ch.x(ch.today) %}
+        <line class="today" x1="{{ tx }}" x2="{{ tx }}" y1="{{ ch.HEADER - 6 }}" y2="{{ ch.height + 4 }}" />
+        <text class="today-label" x="{{ tx }}" y="{{ ch.height + 19 }}" text-anchor="middle">bugün</text>
+      </svg>
+      <figcaption>
+        <span class="key"><span class="dot dot-leaf"></span>Devam ediyor</span>
+        <span class="key"><span class="dot dot-harvest"></span>Hasat edildi</span>
+        <span class="key"><span class="dot dot-muted"></span>İptal</span>
+        <span class="hint">Çubuğa tıklayınca ekim açılır.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="card wide">
+    <header class="card-head">
+      <div>
+        <h2 class="card-title">Aylık sulama</h2>
+        <p class="card-sub">Metrekare başına verilen su, litre. Mavi koyulaştıkça su artıyor.</p>
+      </div>
+      <a class="card-link" href="{{ url_for('records.list_view', name='Sulama') }}" title="Sulamalara git">{{ icon('ok') }}<span class="visually-hidden">Sulamalara git</span></a>
+    </header>
+    <div class="heatmap" role="table" aria-label="Parsel ve aya göre sulama miktarı">
+      <div class="heat-row heat-head" role="row">
+        <span role="columnheader"><span class="visually-hidden">Parsel</span></span>
+        {% for m in heat_months %}<span role="columnheader">{{ m | month_short }}</span>{% endfor %}
+      </div>
+      {% for row in heat_rows %}
+      <div class="heat-row" role="row">
+        <span class="heat-plot" role="rowheader">{{ row.plot }}</span>
+        {% for value, level in row.cells %}
+        <span class="heat-cell level-{{ level }}" role="cell" title="{{ row.plot }}, {{ heat_months[loop.index0] | month }}: {{ value | one_decimal }} litre/m²"><span class="visually-hidden">{{ value | one_decimal }} litre/m²</span></span>
+        {% endfor %}
+      </div>
+      {% endfor %}
+      <div class="heat-scale" aria-hidden="true">Az <span class="heat-cell level-1"></span><span class="heat-cell level-2"></span><span class="heat-cell level-3"></span><span class="heat-cell level-4"></span><span class="heat-cell level-5"></span> Çok</div>
+    </div>
+  </section>
+
+  <section class="card narrow">
+    <header class="card-head">
+      <div>
+        <h2 class="card-title">Son satışlar</h2>
+        <p class="card-sub">En yeni beş satış</p>
+      </div>
+      <a class="card-link" href="{{ url_for('records.list_view', name='Satis') }}" title="Satışlara git">{{ icon('ok') }}<span class="visually-hidden">Satışlara git</span></a>
+    </header>
+    <ul class="recent">
+      {% for s in recent_sales %}
+      <li>
+        <a href="{{ url_for('records.sale_view', row_id=s.Id) }}">
+          <span class="avatar small" aria-hidden="true">{{ s.MusteriAdi[:1] }}</span>
+          <span class="recent-main"><span class="recent-name">{{ s.MusteriAdi }}</span><span class="recent-date">{{ s.Tarih | cell('date') }}</span></span>
+          <span class="recent-side"><span class="recent-total">{{ s.Toplam | cell('decimal') }} TL</span><span class="tag tag-{{ s.OdemeTuru | tone }}">{{ s.OdemeTuru }}</span></span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+</div>
+{% endblock %}

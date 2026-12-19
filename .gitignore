@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+instance/
+.claude/
+CLAUDE.md
+ILK-GOREV.md
+PROJE.md
+GUVENLIK-RAPORU.md
+sunum/hazirlik-notlari.md
