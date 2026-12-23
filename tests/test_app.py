@@ -7,7 +7,7 @@ from tests.conftest import TEST_PASSWORD_HASH, TEST_USER
 def test_index_page_loads(auth_client):
     response = auth_client.get("/")
     assert response.status_code == 200
-    assert "Çiftlik kayıtları" in response.get_data(as_text=True)
+    assert "AgroKayıt" in response.get_data(as_text=True)
 
 
 def test_unknown_page_returns_404(auth_client):

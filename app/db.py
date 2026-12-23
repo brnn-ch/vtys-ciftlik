@@ -13,6 +13,15 @@ DEFAULT_DRIVER = "ODBC Driver 18 for SQL Server"
 # allowed, so only plain identifiers are accepted.
 DATABASE_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 
+# Azure SQL gives this error while a paused database is starting again.
+PAUSED_DATABASE_ERROR = "(40613)"
+
+
+class DatabaseUnavailable(Exception):
+    def __init__(self, waking):
+        super().__init__("database is waking up" if waking else "no connection")
+        self.waking = waking
+
 
 def read_setting(name):
     value = os.getenv(name, "").strip()
@@ -31,8 +40,10 @@ def database_name():
 def build_connection_string(database=None, admin=False):
     """admin connections use the Windows account, which owns the server.
 
-    Only the setup scripts (init_db, create_app_user) use them. The app and
-    the tests connect with the DB_AUTH setting, normally the limited
+    Only the setup scripts (init_db, create_app_user) use them. Azure has no
+    Windows accounts, so there the scripts ask for the server admin's login
+    and keep it in DB_ADMIN_USER and DB_ADMIN_PASSWORD while they run. The app
+    and the tests connect with the DB_AUTH setting, normally the limited
     ciftlik_app user.
     """
     driver = os.getenv("DB_DRIVER", "").strip() or DEFAULT_DRIVER
@@ -41,12 +52,19 @@ def build_connection_string(database=None, admin=False):
         f"SERVER={read_setting('DB_SERVER')}",
         f"DATABASE={database or database_name()}",
     ]
-    auth = "windows" if admin else read_setting("DB_AUTH").lower()
+    user_setting, password_setting = "DB_USER", "DB_PASSWORD"
+    if not admin:
+        auth = read_setting("DB_AUTH").lower()
+    elif os.getenv("DB_ADMIN_USER"):
+        auth = "sql"
+        user_setting, password_setting = "DB_ADMIN_USER", "DB_ADMIN_PASSWORD"
+    else:
+        auth = "windows"
     if auth == "windows":
         parts.append("Trusted_Connection=yes")
     elif auth == "sql":
-        password = read_setting("DB_PASSWORD").replace("}", "}}")
-        parts.append(f"UID={read_setting('DB_USER')}")
+        password = read_setting(password_setting).replace("}", "}}")
+        parts.append(f"UID={read_setting(user_setting)}")
         parts.append(f"PWD={{{password}}}")
     else:
         raise ValueError("DB_AUTH 'windows' ya da 'sql' olmalı.")

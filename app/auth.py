@@ -1,5 +1,6 @@
 import hmac
 import logging
+import re
 import time
 from collections import defaultdict, deque
 
@@ -20,6 +21,13 @@ from wtforms.validators import DataRequired, Length
 
 bp = Blueprint("auth", __name__)
 log = logging.getLogger(__name__)
+
+# Tried against the stored hashes before the site is published. The hash does
+# not tell the password's length, so only common ones can be checked.
+WEAK_PASSWORDS = ("1", "123", "1234", "12345", "123456", "12345678", "parola", "admin")
+
+# App Service writes "ip:port", and the port changes on every connection.
+ADDRESS_WITH_PORT = re.compile(r"\[?([0-9.]+|[0-9A-Fa-f:.]+(?=\]))\]?:\d+")
 
 # Pages anyone can open without logging in.
 PUBLIC_ENDPOINTS = {"auth.login", "static"}
@@ -61,17 +69,51 @@ class LoginLimiter:
             self.failures.pop(key, None)
 
 
+def accounts(config):
+    """User names and password hashes: the admin and, if set, the guest."""
+    found = {config["ADMIN_USER"]: config["ADMIN_PASSWORD_HASH"]}
+    if config["GUEST_USER"]:
+        found[config["GUEST_USER"]] = config["GUEST_PASSWORD_HASH"]
+    return found
+
+
+def check_accounts(config):
+    user, password_hash = config["GUEST_USER"], config["GUEST_PASSWORD_HASH"]
+    if bool(user) != bool(password_hash):
+        raise RuntimeError("GUEST_USER ve GUEST_PASSWORD_HASH birlikte doldurulmalı.")
+    if user and user.lower() == config["ADMIN_USER"].lower():
+        raise RuntimeError("GUEST_USER, ADMIN_USER ile aynı olamaz.")
+
+
+def reject_weak_passwords(config):
+    for user, password_hash in accounts(config).items():
+        if any(check_password_hash(password_hash, p) for p in (*WEAK_PASSWORDS, user)):
+            raise RuntimeError(
+                f"{user} hesabının parolası çok zayıf. Site bu parolayla yayınlanamaz."
+            )
+
+
+def client_ip():
+    address = request.remote_addr or ""
+    match = ADDRESS_WITH_PORT.fullmatch(address)
+    return match.group(1) if match else address
+
+
 def credentials_match(username, password):
-    expected_user = current_app.config["ADMIN_USER"]
-    password_hash = current_app.config["ADMIN_PASSWORD_HASH"]
-    # The hash check always runs, so a wrong username takes as long as a
+    config = current_app.config
+    password_hash, user_ok = config["ADMIN_PASSWORD_HASH"], False
+    for user, user_hash in accounts(config).items():
+        if hmac.compare_digest(username.encode(), user.encode()):
+            password_hash, user_ok = user_hash, True
+    # One hash check always runs, so a wrong username takes as long as a
     # wrong password and does not reveal which one was wrong.
-    password_ok = check_password_hash(password_hash, password)
-    user_ok = hmac.compare_digest(username.encode(), expected_user.encode())
-    return user_ok and password_ok
+    return check_password_hash(password_hash, password) and user_ok
 
 
 def require_login():
+    # A removed account loses its open sessions too.
+    if session.get("user") and session["user"] not in accounts(current_app.config):
+        session.clear()
     if request.endpoint in PUBLIC_ENDPOINTS or session.get("user"):
         return None
     return redirect(url_for("auth.login"))
@@ -83,11 +125,10 @@ def login():
     limiter = current_app.extensions["login_limiter"]
     if form.validate_on_submit():
         username = form.username.data.strip()
-        keys = (f"ip:{request.remote_addr}", f"user:{username.lower()}")
+        ip = client_ip()
+        keys = (f"ip:{ip}", f"user:{username.lower()}")
         if limiter.is_blocked(*keys):
-            log.warning(
-                "Login blocked after too many failures: ip=%s", request.remote_addr
-            )
+            log.warning("Login blocked after too many failures: ip=%s", ip)
             flash(
                 "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar dene.", "error"
             )
@@ -98,10 +139,10 @@ def login():
             session.clear()
             session["user"] = username
             session.permanent = True
-            log.info("Login succeeded: ip=%s", request.remote_addr)
+            log.info("Login succeeded: ip=%s", ip)
             return redirect(url_for("records.index"))
         limiter.record_failure(*keys)
-        log.warning("Login failed: ip=%s", request.remote_addr)
+        log.warning("Login failed: ip=%s", ip)
         flash("Kullanıcı adı ya da parola hatalı.", "error")
         return render_template("login.html", form=form), 401
     return render_template("login.html", form=form)

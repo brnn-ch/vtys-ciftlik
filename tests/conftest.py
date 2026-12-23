@@ -32,6 +32,8 @@ def app():
             "SECRET_KEY": "test-key",
             "ADMIN_USER": TEST_USER,
             "ADMIN_PASSWORD_HASH": TEST_PASSWORD_HASH,
+            "GUEST_USER": "",
+            "GUEST_PASSWORD_HASH": "",
             "WTF_CSRF_ENABLED": False,
         }
     )

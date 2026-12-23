@@ -16,7 +16,7 @@ from flask import (
 )
 
 from app import crud, summary
-from app.db import get_connection
+from app.db import PAUSED_DATABASE_ERROR, DatabaseUnavailable, get_connection
 from app.tables import TABLES, menu, parse_form
 
 bp = Blueprint("records", __name__)
@@ -26,7 +26,14 @@ log = logging.getLogger(__name__)
 def get_db():
     """One database connection per request, closed in close_db."""
     if "db" not in g:
-        g.db = get_connection()
+        try:
+            g.db = get_connection()
+        except pyodbc.Error as error:
+            log.error("Database connection failed: %s", crud.error_summary(error))
+            # The error page has the menu too; it must not try to connect again.
+            g.db_unavailable = True
+            waking = PAUSED_DATABASE_ERROR in str(error)
+            raise DatabaseUnavailable(waking) from error
     return g.db
 
 
@@ -79,7 +86,7 @@ def format_cell(value, kind):
 def inject_menu():
     """Menu groups, and the number of ongoing plantings for its badge."""
     badges = {}
-    if session.get("user"):
+    if session.get("user") and "db_unavailable" not in g:
         badges["Ekim"] = (
             get_db()
             .execute("SELECT COUNT(*) FROM Ekim WHERE Durum = 'Devam'")

@@ -2,11 +2,12 @@ import logging
 import os
 from datetime import timedelta
 
-from flask import Flask, render_template
+from flask import Flask, redirect, render_template, request
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app import auth, views
-from app.db import read_setting
+from app.db import DatabaseUnavailable, read_setting
 
 csrf = CSRFProtect()
 
@@ -15,6 +16,24 @@ CONTENT_SECURITY_POLICY = (
     "default-src 'self'; img-src 'self' data:; object-src 'none'; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 )
+
+WAKE_RELOAD_SECONDS = 10
+
+
+def use_https_only(app):
+    """Sends HTTP visitors to HTTPS. The proxy ends the HTTPS connection, so
+    the visitor's real protocol and address come from its headers."""
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
+    @app.before_request
+    def redirect_to_https():
+        if not request.is_secure:
+            return redirect(request.url.replace("http://", "https://", 1), 301)
+
+    @app.after_request
+    def set_hsts(response):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return response
 
 
 def create_app(test_config=None):
@@ -36,7 +55,14 @@ def create_app(test_config=None):
     for name in ("SECRET_KEY", "ADMIN_USER", "ADMIN_PASSWORD_HASH"):
         if not app.config.get(name):
             app.config[name] = read_setting(name)
+    for name in ("GUEST_USER", "GUEST_PASSWORD_HASH"):
+        app.config.setdefault(name, os.getenv(name, "").strip())
+    auth.check_accounts(app.config)
 
+    # Secure cookies mean the site is published behind an HTTPS proxy.
+    if app.config["SESSION_COOKIE_SECURE"]:
+        auth.reject_weak_passwords(app.config)
+        use_https_only(app)
     csrf.init_app(app)
     app.extensions["login_limiter"] = auth.LoginLimiter()
     app.register_blueprint(auth.bp)
@@ -51,6 +77,23 @@ def create_app(test_config=None):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "same-origin"
         return response
+
+    @app.errorhandler(DatabaseUnavailable)
+    def database_unavailable(error):
+        # After a failed form the page must not reload: that would lose the form.
+        reload = error.waking and request.method == "GET"
+        if not error.waking:
+            message = "Veri tabanına ulaşılamıyor."
+            hint = "Biraz sonra tekrar dene."
+        elif reload:
+            message = "Veri tabanı uyanıyor."
+            hint = "Uzun süre kullanılmayınca duruyor. Sayfa birazdan kendiliğinden açılır."
+        else:
+            message = "Veri tabanı uyanıyor, işlem yapılmadı."
+            hint = "Bir dakika sonra tarayıcıda geri dönüp formu tekrar gönder."
+        page = render_template("error.html", message=message, hint=hint)
+        headers = {"Refresh": str(WAKE_RELOAD_SECONDS)} if reload else {}
+        return page, 503, headers
 
     @app.errorhandler(404)
     def not_found(error):

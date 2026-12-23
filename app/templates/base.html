@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Çiftlik{% endblock %} - Çiftlik kayıtları</title>
+  <title>{% block title %}Çiftlik{% endblock %} - AgroKayıt</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
@@ -16,7 +16,7 @@
   <nav class="topbar" aria-label="Ana menü">
     <a class="brand" href="{{ url_for('records.index') }}">
       <span class="brand-mark">{{ icon('ekim') }}</span>
-      <span>Çiftlik kayıtları</span>
+      <span>AgroKayıt</span>
     </a>
     {# Tables sit in one dropdown per group. <details name="menu"> lets only
        one dropdown stay open at a time, with no JavaScript. #}
