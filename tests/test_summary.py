@@ -49,7 +49,7 @@ def test_summary_page_shows_chart(db_client):
     body = db_client.get("/").get_data(as_text=True)
     assert 'class="timeline"' in body
     assert "Devam eden ekim" in body
-    assert "/kayit/Ekim/" in body  # bars open their planting
+    assert "/kayit/Ekim/" in body
 
 
 def test_key_figures_and_charts(conn):

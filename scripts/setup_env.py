@@ -1,15 +1,3 @@
-"""Adds the web settings that are missing from .env.
-
-Usage: python -m scripts.setup_env [--azure]
-
-Asks for the admin user name and password, makes a random SECRET_KEY and
-appends only the settings that are not already in .env. Existing values are
-never changed, and no secret is printed.
-
-With --azure the settings of the published site go to .env.azure. It also asks
-for the server address and for the guest account.
-"""
-
 import argparse
 import re
 import secrets
@@ -24,7 +12,6 @@ SETTING = re.compile(r"^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$")
 
 
 def filled_settings(text):
-    """Names of the settings that already have a value."""
     names = set()
     for line in text.splitlines():
         match = SETTING.match(line)
@@ -40,13 +27,11 @@ def missing_lines(filled, ask_user, ask_password):
     if "ADMIN_USER" not in filled:
         lines.append(f"ADMIN_USER={ask_user()}")
     if "ADMIN_PASSWORD_HASH" not in filled:
-        # Single quotes stop python-dotenv from reading the $ signs as variables.
         lines.append(f"ADMIN_PASSWORD_HASH='{make_hash(ask_password())}'")
     return lines
 
 
 def azure_lines(filled, ask_server, ask_user, ask_password):
-    """Settings that only the published site needs."""
     lines = []
     if "DB_SERVER" not in filled:
         lines.append(f"DB_SERVER={ask_server()}")
@@ -69,8 +54,6 @@ def update_env(path, ask_user, ask_password, extra_lines=None):
         lines += extra_lines(filled)
     if not lines:
         return []
-    # Empty placeholders such as "ADMIN_USER=" are removed so each name
-    # appears once.
     names = {line.split("=", 1)[0] for line in lines}
     kept = [
         line

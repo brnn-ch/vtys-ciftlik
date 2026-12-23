@@ -24,13 +24,11 @@ log = logging.getLogger(__name__)
 
 
 def get_db():
-    """One database connection per request, closed in close_db."""
     if "db" not in g:
         try:
             g.db = get_connection()
         except pyodbc.Error as error:
             log.error("Database connection failed: %s", crud.error_summary(error))
-            # The error page has the menu too; it must not try to connect again.
             g.db_unavailable = True
             waking = PAUSED_DATABASE_ERROR in str(error)
             raise DatabaseUnavailable(waking) from error
@@ -40,13 +38,11 @@ def get_db():
 def close_db(error=None):
     db = g.pop("db", None)
     if db is not None:
-        # Anything not committed by the view is thrown away.
         db.rollback()
         db.close()
 
 
 def find_table(name, allow_child=False):
-    """Looks the table up in app.tables; unknown names give 404."""
     table = TABLES.get(name)
     if table is None or (table.parent and not allow_child):
         abort(404)
@@ -59,7 +55,6 @@ def page_number():
 
 
 def format_number(value):
-    """Turkish number format: 1.234,50"""
     if value is None:
         return ""
     if isinstance(value, int):
@@ -84,7 +79,6 @@ def format_cell(value, kind):
 
 @bp.app_context_processor
 def inject_menu():
-    """Menu groups, and the number of ongoing plantings for its badge."""
     badges = {}
     if session.get("user") and "db_unavailable" not in g:
         badges["Ekim"] = (
@@ -113,7 +107,6 @@ TAG_TONES = {
 
 @bp.app_template_filter("tone")
 def tone_filter(value):
-    """Colour group of a status or quality tag; other values stay neutral."""
     return TAG_TONES.get(value, "neutral")
 
 
@@ -129,7 +122,6 @@ def month_short_filter(day):
 
 @bp.app_template_filter("one_decimal")
 def one_decimal_filter(value):
-    """Turkish number with one decimal place: 12,5"""
     return f"{float(value):,.1f}".replace(",", " ").replace(".", ",").replace(" ", ".")
 
 
@@ -139,10 +131,6 @@ def cell_filter(value, kind):
 
 
 def growth_percent(row, today=None):
-    """How far a planting is from sowing to expected harvest, 0 to 100.
-
-    Harvested plantings count as 100; cancelled ones have no progress.
-    """
     if row["Durum"] == "Hasat edildi":
         return 100
     if row["Durum"] == "İptal":
@@ -173,7 +161,6 @@ def list_view(name):
     db = get_db()
     tabs, tab, filters = [], None, {}
     if table.tab_column:
-        # Only the column's own choices are accepted as a tab.
         choices = table.column(table.tab_column).choices
         tab = request.args.get("sekme")
         if tab not in choices:
@@ -199,7 +186,6 @@ def list_view(name):
 
 
 def to_input(value, column):
-    """Turns a stored value into the text shown in a form field."""
     if value is None:
         return ""
     if column.kind == "date":
@@ -212,7 +198,6 @@ def to_input(value, column):
 
 
 def editable_columns(table):
-    # A sale item's sale comes from the page, not from the form.
     return [
         c for c in table.columns if c.references != table.parent or not c.references
     ]
@@ -227,7 +212,6 @@ def form_options(db, table):
 
 
 def record_summary(db, table, row_id):
-    """The row as the list page shows it, with names instead of ids."""
     rows, _ = crud.list_rows(db, table, filters={"Id": row_id}, page_size=1)
     if not rows:
         abort(404)
@@ -241,12 +225,6 @@ def back_url(table, row):
 
 
 def save(table, row_id=None, fixed=None, insert=crud.insert_row):
-    """Checks the posted form and inserts or updates the row.
-
-    fixed holds values that do not come from the form, such as the sale of a
-    sale item. insert writes a new row. Returns (saved, raw values, errors,
-    options).
-    """
     db = get_db()
     options = form_options(db, table)
     fk_ids = {name: {key for key, _ in pairs} for name, pairs in options.items()}
@@ -351,7 +329,6 @@ def delete_view(name, row_id):
 
 @bp.route("/kayit/Satis/<int:row_id>", methods=["GET", "POST"])
 def sale_view(row_id):
-    """A sale with its items. The form on this page adds an item."""
     sale_table, item_table = TABLES["Satis"], TABLES["SatisKalemi"]
     db = get_db()
     sale = record_summary(db, sale_table, row_id)

@@ -1,5 +1,3 @@
-"""Data for the summary page: key figures, charts and the planting chart."""
-
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -24,8 +22,6 @@ FIGURES_SQL = """
          WHERE Durum = 'Devam' AND TahminiHasatTarihi BETWEEN ? AND ?) AS YaklasanHasat
 """
 
-# Totals for one period. Called for this year and for the same days of last
-# year, so the two can be compared.
 PERIOD_SQL = """
     SELECT
         (SELECT COALESCE(SUM(k.Miktar * k.BirimFiyat), 0)
@@ -69,8 +65,6 @@ PRODUCT_REVENUE_SQL = """
     ORDER BY Gelir DESC
 """
 
-# Water per square metre, so small greenhouse plots and large fields can be
-# compared on the same scale.
 IRRIGATION_SQL = """
     SELECT p.Ad AS ParselAdi, YEAR(su.Tarih) AS Yil, MONTH(su.Tarih) AS Ay,
            SUM(su.MiktarLt) / p.AlanM2 AS LitreM2
@@ -81,8 +75,6 @@ IRRIGATION_SQL = """
     GROUP BY p.Ad, p.AlanM2, YEAR(su.Tarih), MONTH(su.Tarih)
 """
 
-# Every plot, with the plantings that overlap the chart window. A harvested
-# planting ends on its last harvest day, the others on the expected day.
 PLANTINGS_SQL = """
     SELECT p.ParselId, p.Ad AS ParselAdi, e.EkimId, u.Ad AS UrunAdi,
            e.EkimTarihi, e.Durum,
@@ -117,17 +109,15 @@ def short_month(day):
 def same_day_last_year(day):
     try:
         return day.replace(year=day.year - 1)
-    except ValueError:  # 29 February
+    except ValueError:
         return day.replace(year=day.year - 1, day=28)
 
 
 def last_months(today, count):
-    """First days of the last `count` months, ending with this month."""
     return [add_months(today, i) for i in range(-count + 1, 1)]
 
 
 def monthly_series(conn, sql, months):
-    """Value per month for a query that returns Yil, Ay and one total."""
     after = add_months(months[-1], 1)
     totals = {
         (row[0], row[1]): float(row[2]) for row in conn.execute(sql, months[0], after)
@@ -211,7 +201,7 @@ def product_slices(conn, today):
 @dataclass
 class HeatRow:
     plot: str
-    cells: list  # (litres per m², level) per month
+    cells: list
 
 
 def irrigation_heatmap(conn, today, plots):
@@ -249,13 +239,11 @@ class Row:
 
 
 def window(today):
-    """First day of the planting chart and the first day after it."""
     first = add_months(today, -MONTHS_BACK)
     return first, add_months(today, MONTHS_AHEAD + 1)
 
 
 def place_in_lanes(bars):
-    """Puts overlapping plantings of one plot on separate lines."""
     lane_ends = []
     for bar in bars:
         for lane, end in enumerate(lane_ends):
@@ -289,8 +277,6 @@ def chart_rows(records):
 
 
 class Chart:
-    """Turns dates into SVG coordinates for the planting chart."""
-
     LABEL_WIDTH = 110
     WIDTH = 1000
     HEADER = 28

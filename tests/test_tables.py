@@ -36,7 +36,6 @@ def test_menu_follows_farm_order_and_hides_sale_items():
 def test_foreign_keys_point_to_tables_with_options():
     for table in TABLES.values():
         for column in table.columns:
-            # A sale item's sale is fixed by the page it is added on.
             if column.kind == "fk" and column.references != table.parent:
                 assert TABLES[column.references].options_sql, column.name
 
@@ -135,5 +134,4 @@ def test_parse_form_collects_every_error():
 
 def test_trail_shows_group_and_list_and_follows_the_parent():
     assert TABLES["Ekim"].trail == "Üretim • Ekimler"
-    # Sale items have no menu group; they show their sale's place instead.
     assert TABLES["SatisKalemi"].trail == TABLES["Satis"].trail == "Satış • Satışlar"

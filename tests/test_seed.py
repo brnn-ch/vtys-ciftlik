@@ -17,13 +17,11 @@ MINIMUM_ROWS = {
 
 
 def test_seed_file_matches_generator():
-    # Fails when the generator was changed but the SQL file was not rebuilt.
     assert SEED_FILE.read_text(encoding="utf-8") == build_seed_sql()
 
 
 @pytest.mark.parametrize("table, minimum", MINIMUM_ROWS.items())
 def test_table_has_sample_rows(conn, table, minimum):
-    # Table names come from the constant above, not from user input.
     count = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchval()
     assert count >= minimum
 

@@ -25,7 +25,6 @@ def sera_id(conn, name):
     return conn.execute("SELECT SeraId FROM Sera WHERE Ad = ?", name).fetchval()
 
 
-# Formatting
 
 
 @pytest.mark.parametrize(
@@ -42,7 +41,6 @@ def test_cell_formats():
     assert format_cell(None, "text") == ""
 
 
-# Listing
 
 
 def test_record_pages_need_login(client):
@@ -85,7 +83,6 @@ def test_empty_search_says_so(db_client):
     assert "için kayıt bulunamadı" in text(db_client.get("/kayit/Sera?q=zzzz-yok"))
 
 
-# Creating and editing
 
 
 def test_create_saves_and_redirects(db_client, conn):
@@ -104,7 +101,7 @@ def test_create_with_bad_values_shows_errors(db_client, conn):
     body = text(response)
     assert "Bu alan zorunlu." in body
     assert "0 değerinden büyük olmalı." in body
-    assert 'value="-3"' in body  # what the user typed is kept
+    assert 'value="-3"' in body
 
 
 def test_duplicate_name_gets_friendly_message(db_client, conn):
@@ -152,7 +149,6 @@ def test_html_in_values_is_escaped(db_client):
     assert "&lt;script&gt;" in body
 
 
-# Deleting
 
 
 def test_delete_asks_first_and_deletes_on_post(db_client, conn):
@@ -161,7 +157,7 @@ def test_delete_asks_first_and_deletes_on_post(db_client, conn):
 
     page = db_client.get(f"/kayit/Sera/{row_id}/sil")
     assert "Sera silinsin mi?" in text(page)
-    assert sera_id(conn, "Test serası") == row_id  # GET changes nothing
+    assert sera_id(conn, "Test serası") == row_id
 
     assert db_client.post(f"/kayit/Sera/{row_id}/sil").status_code == 302
     assert sera_id(conn, "Test serası") is None
@@ -179,11 +175,9 @@ def test_delete_blocked_by_children_explains_why(db_client, conn):
     )
 
 
-# Sales and their items
 
 
 def unused_product(conn, sale_id, stock=0):
-    """A product that is not in the sale and has at least this much stock."""
     return conn.execute(
         "SELECT TOP 1 UrunId FROM vw_UrunStok WHERE Stok >= ? AND UrunId NOT IN "
         "(SELECT UrunId FROM SatisKalemi WHERE SatisId = ?) ORDER BY UrunId",
@@ -218,7 +212,6 @@ def test_add_item_to_sale(db_client, conn):
 
 
 def test_same_product_twice_gets_friendly_message(db_client, conn):
-    # The product needs stock: the stock check runs before the insert.
     sale_id, product_id = conn.execute(
         "SELECT TOP 1 k.SatisId, k.UrunId FROM SatisKalemi AS k "
         "JOIN vw_UrunStok AS s ON s.UrunId = k.UrunId WHERE s.Stok >= 1"
@@ -255,7 +248,6 @@ def test_missing_sale_gives_404(db_client):
     assert db_client.get("/kayit/Satis/999999").status_code == 404
 
 
-# Growth bar on the planting list
 
 
 def planting(durum="Devam", start=date(2026, 3, 1), end=date(2026, 5, 30)):
@@ -279,7 +271,6 @@ def test_planting_list_shows_growth(db_client):
     assert 'class="growth' in text(db_client.get("/kayit/Ekim"))
 
 
-# Tabs and menu badge
 
 
 def test_status_tabs_filter_the_list(db_client):
@@ -313,7 +304,6 @@ def test_menu_shows_ongoing_plantings(db_client, conn):
 def test_top_menu_groups_tables_in_dropdowns(db_client):
     body = text(db_client.get("/kayit/Ekim"))
     assert body.count('<details class="drop" name="menu">') == 3
-    # The group holding the open page is marked, the others are not.
     assert '<summary class="current">Üretim' in body
     assert "<summary>Alan" in body
 
@@ -369,7 +359,6 @@ def test_sale_item_beyond_stock_gets_friendly_message(db_client, conn):
 
 
 def test_sale_item_cannot_be_moved_to_another_sale_by_form(db_client, conn):
-    # SatisId comes from the page address; a SatisId field in the form is ignored.
     sale_id, other_id = [
         row.SatisId
         for row in conn.execute("SELECT TOP 2 SatisId FROM Satis ORDER BY SatisId")

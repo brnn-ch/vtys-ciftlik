@@ -22,14 +22,10 @@ from wtforms.validators import DataRequired, Length
 bp = Blueprint("auth", __name__)
 log = logging.getLogger(__name__)
 
-# Tried against the stored hashes before the site is published. The hash does
-# not tell the password's length, so only common ones can be checked.
 WEAK_PASSWORDS = ("1", "123", "1234", "12345", "123456", "12345678", "parola", "admin")
 
-# App Service writes "ip:port", and the port changes on every connection.
 ADDRESS_WITH_PORT = re.compile(r"\[?([0-9.]+|[0-9A-Fa-f:.]+(?=\]))\]?:\d+")
 
-# Pages anyone can open without logging in.
 PUBLIC_ENDPOINTS = {"auth.login", "static"}
 
 
@@ -39,12 +35,6 @@ class LoginForm(FlaskForm):
 
 
 class LoginLimiter:
-    """Counts failed logins per key (IP or username) inside a time window.
-
-    Kept in memory: the app runs as a single process on one machine, so a
-    shared store such as Redis is not needed.
-    """
-
     def __init__(self, max_failures=5, window_seconds=15 * 60, clock=time.monotonic):
         self.max_failures = max_failures
         self.window_seconds = window_seconds
@@ -70,7 +60,6 @@ class LoginLimiter:
 
 
 def accounts(config):
-    """User names and password hashes: the admin and, if set, the guest."""
     found = {config["ADMIN_USER"]: config["ADMIN_PASSWORD_HASH"]}
     if config["GUEST_USER"]:
         found[config["GUEST_USER"]] = config["GUEST_PASSWORD_HASH"]
@@ -105,13 +94,10 @@ def credentials_match(username, password):
     for user, user_hash in accounts(config).items():
         if hmac.compare_digest(username.encode(), user.encode()):
             password_hash, user_ok = user_hash, True
-    # One hash check always runs, so a wrong username takes as long as a
-    # wrong password and does not reveal which one was wrong.
     return check_password_hash(password_hash, password) and user_ok
 
 
 def require_login():
-    # A removed account loses its open sessions too.
     if session.get("user") and session["user"] not in accounts(current_app.config):
         session.clear()
     if request.endpoint in PUBLIC_ENDPOINTS or session.get("user"):
@@ -135,7 +121,6 @@ def login():
             return render_template("login.html", form=form), 429
         if credentials_match(username, form.password.data):
             limiter.reset(*keys)
-            # A fresh session on login prevents session fixation.
             session.clear()
             session["user"] = username
             session.permanent = True

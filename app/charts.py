@@ -1,9 +1,3 @@
-"""Geometry for the small SVG charts on the summary page.
-
-The charts are drawn on the server as SVG: no JavaScript library is needed
-and the page keeps loading files only from this site.
-"""
-
 import math
 from dataclasses import dataclass
 
@@ -20,7 +14,6 @@ class Column:
 
 
 def bar_chart(points, width=600, height=220, gap=0.35, top=28, bottom=24):
-    """Columns for (label, value) pairs; the largest one is highlighted."""
     if not points:
         return []
     biggest = max(value for _, value in points) or 1
@@ -45,7 +38,6 @@ def bar_chart(points, width=600, height=220, gap=0.35, top=28, bottom=24):
 
 
 def sparkline(values, width=120, height=36, pad=3):
-    """SVG path through the values, scaled to the box."""
     if len(values) < 2:
         return ""
     low, high = min(values), max(values)
@@ -59,11 +51,6 @@ def sparkline(values, width=120, height=36, pad=3):
 
 
 def area_under(line, width=120, height=36, pad=3):
-    """Close a sparkline down to the bottom edge so it can be filled.
-
-    The line always starts at x=pad and ends at x=width-pad, so two corner
-    points are enough.
-    """
     if not line:
         return ""
     return f"{line} L{width - pad},{height} L{pad},{height} Z"
@@ -79,7 +66,6 @@ class Slice:
 
 
 def donut(items, tones, radius=80, thickness=26, center=100):
-    """Ring segments for (label, value) pairs, as SVG paths."""
     total = sum(value for _, value in items)
     if not total:
         return []
@@ -87,7 +73,6 @@ def donut(items, tones, radius=80, thickness=26, center=100):
     slices, angle = [], -math.pi / 2
     for (label, value), tone in zip(items, tones, strict=False):
         sweep = 2 * math.pi * value / total
-        # A full circle cannot be drawn as one arc, so it is kept just short.
         end = angle + min(sweep, 2 * math.pi - 0.001)
         large = 1 if sweep > math.pi else 0
 
@@ -108,14 +93,12 @@ def donut(items, tones, radius=80, thickness=26, center=100):
 
 
 def heat_level(value, biggest, levels=5):
-    """0 for no value, otherwise 1..levels by share of the biggest value."""
     if not value or not biggest:
         return 0
     return min(levels, math.ceil(value / biggest * levels))
 
 
 def trend(current, previous):
-    """Change in percent, or None when there is nothing to compare with."""
     if not previous:
         return None
     return round((current - previous) * 100 / previous, 1)

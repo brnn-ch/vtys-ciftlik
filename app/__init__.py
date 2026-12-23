@@ -11,7 +11,6 @@ from app.db import DatabaseUnavailable, read_setting
 
 csrf = CSRFProtect()
 
-# Pages only load files from this site: no external scripts, fonts or frames.
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; img-src 'self' data:; object-src 'none'; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
@@ -21,8 +20,6 @@ WAKE_RELOAD_SECONDS = 10
 
 
 def use_https_only(app):
-    """Sends HTTP visitors to HTTPS. The proxy ends the HTTPS connection, so
-    the visitor's real protocol and address come from its headers."""
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     @app.before_request
@@ -37,7 +34,6 @@ def use_https_only(app):
 
 
 def create_app(test_config=None):
-    # Login and error events go to the console (no passwords are logged).
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
@@ -45,7 +41,6 @@ def create_app(test_config=None):
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        # Secure cookies need HTTPS; the local development server runs on HTTP.
         SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE", "no").lower() == "yes",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=2),
         MAX_CONTENT_LENGTH=1024 * 1024,
@@ -59,7 +54,6 @@ def create_app(test_config=None):
         app.config.setdefault(name, os.getenv(name, "").strip())
     auth.check_accounts(app.config)
 
-    # Secure cookies mean the site is published behind an HTTPS proxy.
     if app.config["SESSION_COOKIE_SECURE"]:
         auth.reject_weak_passwords(app.config)
         use_https_only(app)
@@ -80,7 +74,6 @@ def create_app(test_config=None):
 
     @app.errorhandler(DatabaseUnavailable)
     def database_unavailable(error):
-        # After a failed form the page must not reload: that would lose the form.
         reload = error.waking and request.method == "GET"
         if not error.waking:
             message = "Veri tabanına ulaşılamıyor."
@@ -105,7 +98,6 @@ def create_app(test_config=None):
 
     @app.errorhandler(500)
     def server_error(error):
-        # Details stay in the log; the user never sees a stack trace or SQL.
         return render_template(
             "error.html", message="Beklenmeyen bir hata oldu. Tekrar dene."
         ), 500

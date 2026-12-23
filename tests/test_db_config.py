@@ -27,7 +27,6 @@ def test_sql_auth_uses_user_and_escaped_password(env):
     env.setenv("DB_PASSWORD", "a}b;c")
     conn_str = db.build_connection_string()
     assert "UID=ciftlik_app" in conn_str
-    # A closing brace inside a braced ODBC value must be doubled.
     assert "PWD={a}}b;c}" in conn_str
     assert "Trusted_Connection" not in conn_str
 

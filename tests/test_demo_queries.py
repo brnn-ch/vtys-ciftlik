@@ -1,15 +1,11 @@
-"""db/demo/queries.sql runs in SSMS without errors and leaves the data as it was."""
-
 from app.db import PROJECT_ROOT
 from scripts.init_db import split_batches
 
 DEMO_FILE = PROJECT_ROOT / "db" / "demo" / "queries.sql"
-# Error numbers the procedure and trigger blocks must show, in file order.
 EXPECTED_ERRORS = [50004, 50001, 50001, 50002, 50003, 50005, 50005]
 
 
 def run_batch(conn, batch):
-    """Every result set of the batch, as lists of rows."""
     cursor = conn.execute(batch)
     results = []
     while True:

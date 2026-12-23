@@ -1,5 +1,3 @@
-"""Points the setup scripts at the Azure database instead of the local one."""
-
 import os
 import re
 from getpass import getpass
@@ -27,10 +25,6 @@ def is_azure_server(name):
 
 
 def use_azure(path=AZURE_ENV_PATH, ask_user=input, ask_password=getpass):
-    """Loads .env.azure and asks for the server admin's login.
-
-    The login is kept only in this process, never in a file.
-    """
     values = dotenv_values(path)
     server = values.get("DB_SERVER") or ""
     if not is_azure_server(server):
@@ -38,8 +32,6 @@ def use_azure(path=AZURE_ENV_PATH, ask_user=input, ask_password=getpass):
             f"{path.name} içinde DB_SERVER bir Azure SQL adresi olmalı. "
             "Önce python -m scripts.setup_env --azure çalıştır."
         )
-    # Every local setting is dropped first, so a name that is missing from
-    # .env.azure cannot fall back to the local database.
     for name in DB_SETTINGS:
         os.environ.pop(name, None)
         if values.get(name):

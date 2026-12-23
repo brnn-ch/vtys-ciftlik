@@ -1,15 +1,8 @@
-"""Description of every table the interface can edit.
-
-All table and column names used in SQL come from this file, never from the
-request. Values from forms are always sent as query parameters.
-"""
-
 import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-# DECIMAL(10, 2) holds at most 8 digits before the decimal point.
 DECIMAL_LIMIT = Decimal(100000000)
 
 
@@ -17,11 +10,11 @@ DECIMAL_LIMIT = Decimal(100000000)
 class Column:
     name: str
     label: str
-    kind: str  # text, decimal, date, bool, choice, fk
+    kind: str
     required: bool = True
     max_length: int | None = None
     choices: tuple = ()
-    references: str | None = None  # table name for kind "fk"
+    references: str | None = None
     minimum: Decimal | None = None
     minimum_inclusive: bool = True
     pattern: str | None = None
@@ -33,7 +26,7 @@ class Column:
 class ListColumn:
     alias: str
     label: str
-    kind: str = "text"  # text, decimal, date, bool, tag
+    kind: str = "text"
 
 
 @dataclass(frozen=True)
@@ -43,20 +36,16 @@ class Table:
     singular: str
     key: str
     columns: tuple
-    # SELECT ... FROM ... JOIN ..., without WHERE or ORDER BY.
-    # The first selected column must be the key, named Id.
     list_sql: str
     list_columns: tuple
     order_sql: str
     search_sql: tuple
-    # SELECT key, label FROM ... used for drop-down lists in other forms.
     options_sql: str | None = None
-    group: str | None = None  # menu group; None hides it from the menu
-    icon: str = ""  # symbol id in templates/_icons.html
+    group: str | None = None
+    icon: str = ""
     description: str = ""
-    # A choice column whose values become tabs above the list.
     tab_column: str | None = None
-    parent: str | None = None  # edited inside the parent's page
+    parent: str | None = None
     checks: tuple = field(default_factory=tuple)
 
     def column(self, name):
@@ -64,11 +53,6 @@ class Table:
 
     @property
     def trail(self):
-        """'Group • List' line shown above page titles.
-
-        A table edited inside its parent's page (sale items) shows the
-        parent's place, because it has no menu entry of its own.
-        """
         top = TABLES[self.parent] if self.parent else self
         return f"{top.group} • {top.label}" if top.group else ""
 
@@ -453,7 +437,6 @@ MENU_GROUPS = ("Alan", "Üretim", "Satış")
 
 
 def menu():
-    """Menu groups in farm order: land, production, sales."""
     return [
         (group, [t for t in TABLES.values() if t.group == group])
         for group in MENU_GROUPS
@@ -471,7 +454,6 @@ def parse_decimal(text):
 
 
 def parse_value(column, raw, fk_ids=None):
-    """Turns one form field into a Python value. Returns (value, error)."""
     text = (raw or "").strip()
     if column.kind == "bool":
         return text in ("1", "on", "true"), None
@@ -522,11 +504,6 @@ def parse_value(column, raw, fk_ids=None):
 
 
 def parse_form(table, form, fk_ids=None):
-    """Checks a submitted form against the table description.
-
-    fk_ids maps a foreign key column name to the set of ids that exist.
-    Returns (values, errors); errors maps a column name to a message.
-    """
     fk_ids = fk_ids or {}
     values, errors = {}, {}
     for column in table.columns:

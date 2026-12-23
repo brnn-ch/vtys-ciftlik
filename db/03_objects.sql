@@ -21,7 +21,6 @@ LEFT JOIN (
 ) AS satis ON satis.UrunId = u.UrunId;
 GO
 
-
 CREATE OR ALTER VIEW vw_ParselVerim AS
 SELECT
     p.ParselId,
@@ -41,7 +40,6 @@ JOIN Urun AS u ON u.UrunId = e.UrunId
 JOIN Hasat AS h ON h.EkimId = e.EkimId
 GROUP BY p.ParselId, p.Ad, s.Ad, p.AlanM2, u.UrunId, u.Ad, u.Birim;
 GO
-
 
 CREATE OR ALTER VIEW vw_UrunGelirMaliyet AS
 SELECT
@@ -73,7 +71,6 @@ LEFT JOIN (
 ) AS gubre ON gubre.UrunId = u.UrunId;
 GO
 
-
 CREATE OR ALTER VIEW vw_MusteriSatis AS
 SELECT
     m.MusteriId,
@@ -100,7 +97,6 @@ JOIN SatisKalemi AS k ON k.SatisId = s.SatisId
 GROUP BY YEAR(s.Tarih), MONTH(s.Tarih);
 GO
 
-
 CREATE OR ALTER VIEW vw_SulamaVerim AS
 SELECT
     e.EkimId,
@@ -124,7 +120,6 @@ LEFT JOIN (
 ) AS su ON su.EkimId = e.EkimId;
 GO
 
-
 CREATE OR ALTER VIEW vw_EnCokSatanUrun AS
 SELECT
     u.UrunId,
@@ -139,7 +134,6 @@ FROM Urun AS u
 JOIN SatisKalemi AS k ON k.UrunId = u.UrunId
 GROUP BY u.UrunId, u.Ad, u.Cesit, u.Birim;
 GO
-
 
 CREATE OR ALTER PROCEDURE sp_SatisKalemiEkle
     @SatisId    INT,
@@ -168,11 +162,9 @@ BEGIN
         ISNULL(@BirimFiyat, (SELECT BirimFiyat FROM Urun WHERE UrunId = @UrunId))
     );
 
-    
     SELECT CAST(SCOPE_IDENTITY() AS INT) AS SatisKalemiId;
 END;
 GO
-
 
 CREATE OR ALTER PROCEDURE sp_TarihAraligiRaporu
     @Baslangic DATE,
@@ -201,7 +193,6 @@ BEGIN
 END;
 GO
 
-
 CREATE OR ALTER TRIGGER trg_SatisKalemi_Stok
 ON SatisKalemi
 AFTER INSERT, UPDATE
@@ -218,7 +209,6 @@ BEGIN
         THROW 50001, 'STOK_YETERSIZ: Satılan miktar stoktan fazla.', 1;
 END;
 GO
-
 
 CREATE OR ALTER TRIGGER trg_Hasat_Kontrol
 ON Hasat
@@ -243,8 +233,6 @@ BEGIN
     )
         THROW 50003, 'HASAT_TARIHI: Hasat tarihi ekim tarihinden önce olamaz.', 1;
 
-    -- deleted holds the old rows of an UPDATE or DELETE. An UPDATE can also
-    -- move a harvest to another sowing, so both old and new rows count.
     IF EXISTS (
         SELECT 1
         FROM vw_UrunStok AS s
@@ -260,8 +248,6 @@ BEGIN
 END;
 GO
 
--- Changing the product of a sowing moves its harvest to the other product,
--- which can leave the old product with less stock than it sold.
 CREATE OR ALTER TRIGGER trg_Ekim_Stok
 ON Ekim
 AFTER UPDATE

@@ -14,7 +14,6 @@ EXPECTED_TABLES = {
     "SatisKalemi",
 }
 
-# (child table, parent table)
 EXPECTED_FOREIGN_KEYS = {
     ("Parsel", "Sera"),
     ("Ekim", "Parsel"),
@@ -56,8 +55,6 @@ def test_sale_items_are_deleted_with_their_sale(conn):
     assert row.action == "CASCADE"
 
 
-# Each statement must be rejected by a CHECK, UNIQUE or FOREIGN KEY constraint.
-# Valid parent rows come from the sample data (id 1 exists in every table).
 INVALID_STATEMENTS = {
     "sera_zero_area": (
         "CK_Sera_AlanM2",
@@ -183,8 +180,6 @@ INVALID_STATEMENTS = {
     "constraint, statement", INVALID_STATEMENTS.values(), ids=INVALID_STATEMENTS
 )
 def test_constraint_rejects_invalid_row(tx, constraint, statement):
-    # Checking the constraint name makes sure the row fails for the intended
-    # reason and not, for example, because a parent row is missing.
     with pytest.raises(pyodbc.IntegrityError, match=constraint):
         tx.execute(statement)
 
@@ -213,8 +208,6 @@ def test_parcel_with_sowings_cannot_be_deleted(tx):
 
 
 def test_database_keeps_turkish_letters_in_plain_strings(conn):
-    # The SQL files write Turkish text without the N prefix, which only works
-    # when the database code page has the Turkish letters.
     collation = conn.execute(
         "SELECT CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS NVARCHAR(100))"
     ).fetchval()

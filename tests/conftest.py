@@ -6,7 +6,6 @@ from app.db import get_connection
 
 TEST_USER = "yonetici"
 TEST_PASSWORD = "test-parolasi-123"
-# Hashed once: scrypt is slow on purpose.
 TEST_PASSWORD_HASH = generate_password_hash(TEST_PASSWORD)
 
 
@@ -19,7 +18,6 @@ def conn():
 
 @pytest.fixture
 def tx(conn):
-    """Connection whose changes are rolled back after the test."""
     yield conn
     conn.rollback()
 
@@ -46,18 +44,11 @@ def client(app):
 
 @pytest.fixture
 def auth_client(client):
-    """Test client that is already logged in."""
     client.post("/giris", data={"username": TEST_USER, "password": TEST_PASSWORD})
     return client
 
 
 class SharedConnection:
-    """Lets the app use the test connection without ending its transaction.
-
-    The app commits after each save; here commit, rollback and close do
-    nothing, and the fixture rolls everything back when the test ends.
-    """
-
     def __init__(self, connection):
         self.connection = connection
 
@@ -76,7 +67,6 @@ class SharedConnection:
 
 @pytest.fixture
 def db_client(auth_client, conn, monkeypatch):
-    """Logged-in client whose database changes are rolled back."""
     monkeypatch.setattr("app.views.get_connection", lambda: SharedConnection(conn))
     yield auth_client
     conn.rollback()

@@ -1,5 +1,3 @@
-"""Views, procedures and triggers in db/03_objects.sql."""
-
 from datetime import date, timedelta
 
 import pyodbc
@@ -22,7 +20,6 @@ def total_revenue(conn):
 
 @pytest.mark.parametrize("view", VIEWS)
 def test_view_returns_rows(conn, view):
-    # The names come from the list above, not from user input.
     assert conn.execute(f"SELECT COUNT(*) FROM {view}").fetchval() > 0
 
 
@@ -86,7 +83,6 @@ def test_best_seller_is_ranked_first(conn):
 
 @pytest.fixture
 def free_slot(tx):
-    """A product in stock and a sale that does not have it yet."""
     product = tx.execute(
         "SELECT TOP 1 UrunId, Stok FROM vw_UrunStok WHERE Stok >= 2 ORDER BY UrunId"
     ).fetchone()
@@ -218,7 +214,6 @@ def test_harvest_trigger_rejects_date_before_sowing(tx):
 
 
 def sold_out_harvest(conn):
-    """A harvest of a product whose stock is smaller than that harvest."""
     return conn.execute(
         "SELECT TOP 1 h.HasatId, h.Miktar, s.Stok, e.EkimId "
         "FROM Hasat AS h JOIN Ekim AS e ON e.EkimId = h.EkimId "

@@ -1,17 +1,3 @@
-"""Create the limited SQL Server login that the web app uses.
-
-Usage: python -m scripts.create_app_user [--azure]  (after scripts.init_db)
-
-Connects with the Windows account. Makes a random password if .env has none,
-creates the login (or resets its password), adds the database user to
-rol_uygulama (db/04_app_role.sql) and switches .env to DB_AUTH=sql.
-SQL Server must accept SQL logins (mixed mode); see README.
-No password is printed.
-
-With --azure the user is made inside the database in .env.azure, without a
-server login, and the password goes to .env.azure.
-"""
-
 import argparse
 import secrets
 import string
@@ -24,9 +10,6 @@ from scripts.setup_env import ENV_PATH, SETTING
 DEFAULT_USER = "ciftlik_app"
 ROLE = "rol_uygulama"
 
-# CREATE LOGIN does not take parameters, so the statement is built inside
-# SQL Server. QUOTENAME puts the name in brackets and doubles any quote in
-# the password, and both values arrive as parameters, not as SQL text.
 LOGIN_SQL = """
 DECLARE @Ad SYSNAME = ?, @Parola NVARCHAR(128) = ?, @Veritabani SYSNAME = ?;
 DECLARE @Sql NVARCHAR(MAX) =
@@ -40,8 +23,6 @@ DECLARE @Sql NVARCHAR(MAX) =
 EXEC sp_executesql @Sql;
 """
 
-# Azure SQL has no DEFAULT_DATABASE or CHECK_POLICY option. A user with its own
-# password exists only in this database and cannot reach the server.
 AZURE_USER_SQL = """
 DECLARE @Ad SYSNAME = ?, @Parola NVARCHAR(128) = ?;
 DECLARE @Sql NVARCHAR(MAX) =
@@ -67,7 +48,6 @@ EXEC sp_executesql @Ekle;
 
 
 def make_password(length=32):
-    """Random password that meets the Windows complexity policy."""
     alphabet = string.ascii_letters + string.digits
     while True:
         password = "".join(secrets.choice(alphabet) for _ in range(length))
@@ -89,7 +69,6 @@ def read_env(text):
 
 
 def write_env(path, text, changes):
-    """Sets the given settings in .env and keeps every other line."""
     lines = [
         line
         for line in text.splitlines()
@@ -100,7 +79,6 @@ def write_env(path, text, changes):
 
 
 def app_settings(values):
-    """User name and password for the app. A missing password is made here."""
     user = values.get("DB_USER") or DEFAULT_USER
     if not DATABASE_NAME_PATTERN.match(user):
         raise ValueError("DB_USER yalnızca harf, rakam ve alt çizgi içerebilir.")

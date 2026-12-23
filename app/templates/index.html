@@ -24,7 +24,6 @@
       </svg>
       {% endif %}
     </div>
-    {# "830.451 TL": the number is large and thin, the unit small and grey. #}
     {% set number, _, unit = f.value.partition(' ') %}
     <p class="kpi-value">{{ number }}{% if unit %}<span class="unit">{{ unit }}</span>{% endif %}</p>
     <p class="kpi-note">

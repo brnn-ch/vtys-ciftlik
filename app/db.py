@@ -9,11 +9,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 DEFAULT_DRIVER = "ODBC Driver 18 for SQL Server"
-# The database name ends up inside CREATE DATABASE, where parameters are not
-# allowed, so only plain identifiers are accepted.
 DATABASE_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 
-# Azure SQL gives this error while a paused database is starting again.
 PAUSED_DATABASE_ERROR = "(40613)"
 
 
@@ -38,14 +35,6 @@ def database_name():
 
 
 def build_connection_string(database=None, admin=False):
-    """admin connections use the Windows account, which owns the server.
-
-    Only the setup scripts (init_db, create_app_user) use them. Azure has no
-    Windows accounts, so there the scripts ask for the server admin's login
-    and keep it in DB_ADMIN_USER and DB_ADMIN_PASSWORD while they run. The app
-    and the tests connect with the DB_AUTH setting, normally the limited
-    ciftlik_app user.
-    """
     driver = os.getenv("DB_DRIVER", "").strip() or DEFAULT_DRIVER
     parts = [
         f"DRIVER={{{driver}}}",
@@ -68,7 +57,6 @@ def build_connection_string(database=None, admin=False):
         parts.append(f"PWD={{{password}}}")
     else:
         raise ValueError("DB_AUTH 'windows' ya da 'sql' olmalı.")
-    # SQL Server Express uses a self-signed certificate on a local machine.
     if os.getenv("DB_TRUST_CERT", "no").strip().lower() == "yes":
         parts.append("TrustServerCertificate=yes")
     return ";".join(parts)

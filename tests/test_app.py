@@ -57,7 +57,7 @@ def test_session_cookie_is_protected(app):
 def test_fonts_are_served_locally(client):
     css = client.get("/static/style.css").get_data(as_text=True)
     assert "fonts/InterVariable.woff2" in css
-    assert "http" not in css  # nothing loaded from other sites
+    assert "http" not in css
     font = client.get("/static/fonts/InterVariable.woff2")
     assert font.status_code == 200 and font.data[:4] == b"wOF2"
     font.close()

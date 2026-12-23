@@ -1,5 +1,3 @@
-"""Runs against the real database; every change is rolled back."""
-
 from datetime import date
 from decimal import Decimal
 
@@ -115,7 +113,6 @@ def test_trigger_error_gets_friendly_message(tx):
 
 
 def test_rule_code_must_come_from_sql_server():
-    # A code typed by a user inside a value is not enough.
     message = crud.friendly_error(Exception("Ad 'STOK_YETERSIZ: x' geçersiz"))
     assert message == crud.GENERIC_ERROR
 

@@ -1,5 +1,3 @@
-"""Behaviour of the published site: HTTPS, proxy headers, paused database."""
-
 import pyodbc
 import pytest
 
@@ -64,7 +62,6 @@ def test_lock_ignores_the_port_of_the_visitor(published):
 
 
 def test_lock_ignores_addresses_the_visitor_made_up(published):
-    # The proxy adds the real address at the end of the header.
     codes = [fail_login(published, f"10.0.0.{i}, 203.0.113.7:1") for i in range(6)]
     assert codes[-1] == 429
 

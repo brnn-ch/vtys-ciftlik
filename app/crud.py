@@ -1,14 +1,7 @@
-"""Reads and writes rows of the tables described in app.tables.
-
-Functions here never commit: the caller commits once the whole action has
-worked, so a failed action leaves nothing half done.
-"""
-
 import re
 
 PAGE_SIZE = 25
 
-# Messages for constraint names that SQL Server reports in its errors.
 CONSTRAINT_MESSAGES = {
     "UQ_Sera_Ad": "Bu adda bir sera zaten var.",
     "UQ_Parsel_Ad": "Bu adda bir parsel zaten var.",
@@ -25,8 +18,6 @@ CONSTRAINT_MESSAGES = {
     "FK_Hasat_Ekim": "Bu ekimin hasat kayıtları var. Önce onları sil.",
     "FK_Satis_Musteri": "Bu müşterinin satışları var. Önce satışları sil.",
 }
-# Messages for the codes that the procedures and triggers in
-# db/03_objects.sql put at the start of their errors.
 RULE_MESSAGES = {
     "STOK_YETERSIZ": "Stok yetersiz: bu üründen stoktakinden fazla satılamaz.",
     "IPTAL_EKIM": "İptal edilmiş bir ekime hasat girilemez.",
@@ -42,11 +33,6 @@ GENERIC_ERROR = "Kayıt veri tabanı kurallarına uymuyor. Değerleri kontrol et
 
 
 def error_summary(error):
-    """Short description of a database error for the log.
-
-    The full SQL Server text is not logged: a UNIQUE error repeats the value,
-    such as a customer's phone number.
-    """
     text = str(error)
     state = error.args[0] if getattr(error, "args", None) else "-"
     number = ERROR_NUMBER.search(text)
@@ -57,10 +43,6 @@ def error_summary(error):
 
 
 def friendly_error(error):
-    """Turns a database error into a message for the user.
-
-    The raw SQL Server text is not shown: it can reveal table details.
-    """
     rule = RULE_CODE.search(str(error))
     if rule and rule.group(1) in RULE_MESSAGES:
         return RULE_MESSAGES[rule.group(1)]
@@ -71,7 +53,6 @@ def friendly_error(error):
 
 
 def escape_like(text):
-    # Makes %, _ and [ match themselves inside LIKE.
     return re.sub(r"([\\%_\[])", r"\\\1", text)
 
 
@@ -81,12 +62,6 @@ def rows_as_dicts(cursor):
 
 
 def filtered_query(table, search="", filters=None):
-    """The list query with WHERE for the search text and filters.
-
-    filters maps a column of the list query to a value it must equal; the
-    column names come from code, not from the request.
-    Returns (sql, params).
-    """
     conditions, params = [], []
     for name, value in (filters or {}).items():
         conditions.append(f"{name} = ?")
@@ -97,12 +72,10 @@ def filtered_query(table, search="", filters=None):
         conditions.append("(" + " OR ".join(matches) + ")")
         params.extend([pattern] * len(table.search_sql))
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
-    # Wrapping the query lets WHERE and ORDER BY use the column aliases.
     return f"SELECT * FROM ({table.list_sql}) AS t{where}", params
 
 
 def list_rows(conn, table, search="", page=1, filters=None, page_size=PAGE_SIZE):
-    """One page of the table's list view. Returns (rows, total count)."""
     base, params = filtered_query(table, search, filters)
     total = conn.execute(f"SELECT COUNT(*) FROM ({base}) AS c", params).fetchval()
     page = max(1, page)
@@ -125,9 +98,6 @@ def get_row(conn, table, row_id):
 def insert_row(conn, table, values):
     names = [c.name for c in table.columns]
     placeholders = ", ".join("?" for _ in names)
-    # OUTPUT INSERTED is not allowed on tables with triggers (Hasat,
-    # SatisKalemi). NOCOUNT keeps the row count from coming back as a result,
-    # so the id is the first result.
     return conn.execute(
         f"SET NOCOUNT ON; INSERT INTO {table.name} ({', '.join(names)}) "
         f"VALUES ({placeholders}); SELECT CAST(SCOPE_IDENTITY() AS INT);",
@@ -136,7 +106,6 @@ def insert_row(conn, table, values):
 
 
 def add_sale_item(conn, table, values):
-    """Adds a sale item through the procedure, which checks the stock first."""
     return conn.execute(
         "EXEC sp_SatisKalemiEkle ?, ?, ?, ?",
         values["SatisId"],
@@ -162,12 +131,10 @@ def delete_row(conn, table, row_id):
 
 
 def options(conn, table):
-    """(id, label) pairs for a drop-down list of the table's rows."""
     return [(row[0], row[1]) for row in conn.execute(table.options_sql).fetchall()]
 
 
 def count_by(conn, table, column, search=""):
-    """Number of rows per value of one list column, for the list tabs."""
     base, params = filtered_query(table, search)
     rows = conn.execute(
         f"SELECT {column}, COUNT(*) FROM ({base}) AS c GROUP BY {column}", params

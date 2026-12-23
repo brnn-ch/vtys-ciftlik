@@ -1,5 +1,3 @@
-
-
 DROP TABLE IF EXISTS SatisKalemi;
 DROP TABLE IF EXISTS Satis;
 DROP TABLE IF EXISTS Musteri;
@@ -20,7 +18,6 @@ CREATE TABLE Sera (
     KurulusTarihi DATE NULL
 );
 
--- SeraId is NULL for open-field plots.
 CREATE TABLE Parsel (
     ParselId   INT IDENTITY(1, 1) CONSTRAINT PK_Parsel PRIMARY KEY,
     Ad         NVARCHAR(50)  NOT NULL CONSTRAINT UQ_Parsel_Ad UNIQUE,
@@ -74,7 +71,6 @@ CREATE TABLE Gubreleme (
     Maliyet     DECIMAL(10, 2) NOT NULL CONSTRAINT CK_Gubreleme_Maliyet CHECK (Maliyet >= 0)
 );
 
--- Miktar is in the unit of the product (Urun.Birim).
 CREATE TABLE Hasat (
     HasatId INT IDENTITY(1, 1) CONSTRAINT PK_Hasat PRIMARY KEY,
     EkimId  INT NOT NULL CONSTRAINT FK_Hasat_Ekim REFERENCES Ekim (EkimId),
@@ -100,7 +96,6 @@ CREATE TABLE Satis (
         CONSTRAINT CK_Satis_OdemeTuru CHECK (OdemeTuru IN ('Nakit', 'Kart', 'Havale'))
 );
 
-
 CREATE TABLE SatisKalemi (
     SatisKalemiId INT IDENTITY(1, 1) CONSTRAINT PK_SatisKalemi PRIMARY KEY,
     SatisId       INT NOT NULL
@@ -111,7 +106,6 @@ CREATE TABLE SatisKalemi (
         CONSTRAINT CK_SatisKalemi_BirimFiyat CHECK (BirimFiyat >= 0),
     CONSTRAINT UQ_SatisKalemi_Satis_Urun UNIQUE (SatisId, UrunId)
 );
-
 
 CREATE INDEX IX_Parsel_SeraId ON Parsel (SeraId);
 CREATE INDEX IX_Ekim_ParselId ON Ekim (ParselId);

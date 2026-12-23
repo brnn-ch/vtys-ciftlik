@@ -27,7 +27,6 @@ def test_adds_missing_settings_and_keeps_others(tmp_path):
     assert values["ADMIN_USER"] == "yonetici"
     assert len(values["SECRET_KEY"]) == 64
     assert check_password_hash(values["ADMIN_PASSWORD_HASH"].strip("'"), PASSWORD)
-    # Each name appears once: the empty placeholders were replaced.
     text = env.read_text(encoding="utf-8")
     assert text.count("SECRET_KEY=") == 1 and text.count("ADMIN_USER=") == 1
 

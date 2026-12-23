@@ -1,13 +1,3 @@
-"""Create the database and run every SQL file in db/ in name order.
-
-Usage: python -m scripts.init_db [--azure]
-Warning: the schema file drops the tables, so existing data is lost.
-
-With --azure the database in .env.azure is set up. It must already exist:
-CREATE DATABASE on Azure could open a paid one. The script asks before it
-deletes anything there.
-"""
-
 import argparse
 import re
 import sys
@@ -17,7 +7,6 @@ from scripts.azure import use_azure
 
 SQL_DIR = PROJECT_ROOT / "db"
 COLLATION = "Turkish_CI_AS"
-# pyodbc cannot run the GO keyword; it is a batch separator of SSMS and sqlcmd.
 BATCH_SEPARATOR = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
 
 
@@ -26,11 +15,6 @@ def split_batches(sql):
 
 
 def create_database(name):
-    # CREATE DATABASE cannot run inside a transaction, so autocommit is on.
-    # The name is checked by database_name() and quoted with brackets.
-    # The SQL files write Turkish text as plain '...' strings, which use the
-    # database's code page. Turkish_CI_AS has every Turkish letter, so it is
-    # fixed here instead of taking the server's default.
     with get_connection("master", autocommit=True, admin=True) as conn:
         if conn.execute("SELECT DB_ID(?)", name).fetchval() is None:
             conn.execute(f"CREATE DATABASE [{name}] COLLATE {COLLATION}")

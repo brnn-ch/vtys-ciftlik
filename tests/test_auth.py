@@ -45,7 +45,6 @@ def test_logout_needs_post_and_ends_session(auth_client):
 def test_login_is_blocked_after_five_failures(client):
     for _ in range(5):
         login(client, password="yanlis-parola")
-    # Even the right password is refused while blocked.
     response = login(client)
     assert response.status_code == 429
     assert client.get("/").status_code == 302

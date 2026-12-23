@@ -1,5 +1,3 @@
-"""The app connects as a limited user (db/04_app_role.sql, create_app_user)."""
-
 import os
 
 import pyodbc

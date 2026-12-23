@@ -1,5 +1,3 @@
-"""The --azure option of the setup scripts, without connecting to Azure."""
-
 import io
 import os
 
@@ -14,7 +12,6 @@ SERVER = "ornek.database.windows.net"
 
 @pytest.fixture
 def keep_env(monkeypatch):
-    """Puts every database setting back after the test."""
     for name in (*azure.DB_SETTINGS, "DB_TRUST_CERT"):
         monkeypatch.setenv(name, "yerel")
     for name in ("DB_ADMIN_USER", "DB_ADMIN_PASSWORD"):
@@ -34,7 +31,7 @@ def test_azure_settings_replace_the_local_ones(keep_env, tmp_path, capsys):
     assert f"SERVER={SERVER}" in text and "UID=yonetici" in text
     assert "PWD={Gizli;Parola}" in text
     assert "Trusted_Connection" not in text and "TrustServerCertificate" not in text
-    assert "DB_USER" not in os.environ  # nothing left over from .env
+    assert "DB_USER" not in os.environ
     assert path.read_bytes() == before
     assert "Gizli" not in capsys.readouterr().out
 
@@ -97,8 +94,6 @@ def test_azure_user_statement(tx):
 
 
 def test_sql_server_understands_the_azure_user_statement(tx):
-    # Error 33233 or a permission error, not a syntax error: the local
-    # database does not allow users with their own password.
     with pytest.raises(pyodbc.Error) as error:
         tx.execute(create_app_user.AZURE_USER_SQL, "yeni_kullanici", "Parola-12345")
     assert "(33233)" in str(error.value) or "(15247)" in str(error.value)

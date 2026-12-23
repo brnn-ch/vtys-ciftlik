@@ -1,5 +1,3 @@
-"""The optional second account, GUEST_USER in .env."""
-
 import pytest
 
 from app import create_app
