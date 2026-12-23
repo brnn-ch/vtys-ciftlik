@@ -1,4 +1,4 @@
-# Çiftlik kayıtları
+# AgroKayıt
 
 Sera ve tarla üretimini takip eden bir veri tabanı ve web arayüzü. Parsel, ekim, sulama, gübreleme, hasat ve satış kayıtları SQL Server'da tutulur, Flask arayüzünden eklenir, düzenlenir ve silinir. Veri Tabanı Yönetim Sistemleri dersi projesi.
 
@@ -56,6 +56,34 @@ python -m scripts.setup_env
 flask --app app run
 ```
 
+## Yayın (Azure)
+
+Site App Service'in ücretsiz planında (F1, Linux, Python 3.13), veri tabanı Azure SQL'in Free sürümünde (32 MB) çalışır. İkisi ve SQL sunucusunun güvenlik duvarı Azure CLI ya da portal ile önceden kurulur. Veri tabanının harmanlaması `Turkish_CI_AS` olmalı.
+
+**1. Ayarlar, tablolar ve veri tabanı kullanıcısı.** Ayarlar `.env.azure` dosyasına yazılır, yereldeki `.env` değişmez. İlk komut sunucu adresini ve siteye girecek iki hesabı sorar. Diğer ikisi Azure SQL yöneticisinin adını ve parolasını sorar, bunları kaydetmez.
+
+```powershell
+python -m scripts.setup_env --azure
+python -m scripts.init_db --azure
+python -m scripts.create_app_user --azure
+```
+
+`init_db` Azure'daki tabloları da silip yeniden kurar. Bu yüzden başlamadan önce veri tabanının adını yazdırır.
+
+**2. App Service ayarları.** `.env.azure` içindeki değerler uygulama ayarlarına eklenir. Bunlara `DB_TRUST_CERT=no` ve `SCM_DO_BUILD_DURING_DEPLOYMENT=true` da eklenir, ikincisi paketleri sunucuda kurdurur. Başlatma komutu:
+
+```
+gunicorn --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:8000 wsgi:app
+```
+
+Giriş denemeleri bellekte sayıldığı için tek worker kullanılır.
+
+**3. Yükleme.** `app` klasörü, `wsgi.py` ve `requirements.txt` bir zip dosyasına konur:
+
+```powershell
+az webapp deployment source config-zip -g <kaynak-grubu> -n <site-adı> --src site.zip
+```
+
 ## Testler
 
 ```powershell
@@ -73,8 +101,8 @@ Testler `.env`'deki veri tabanına bağlanır ve yaptıkları değişiklikleri g
 SSMS'te:
 
 ```sql
-BACKUP DATABASE ciftlik TO DISK = N'C:\Yedek\ciftlik.bak' WITH INIT;
-RESTORE DATABASE ciftlik FROM DISK = N'C:\Yedek\ciftlik.bak' WITH REPLACE;
+BACKUP DATABASE ciftlik TO DISK = 'C:\Yedek\ciftlik.bak' WITH INIT;
+RESTORE DATABASE ciftlik FROM DISK = 'C:\Yedek\ciftlik.bak' WITH REPLACE;
 ```
 
 `C:\Yedek` klasörü önceden var olmalı ve SQL Server servisinin yazma izni olmalı.
@@ -83,6 +111,7 @@ RESTORE DATABASE ciftlik FROM DISK = N'C:\Yedek\ciftlik.bak' WITH REPLACE;
 
 - `db/`: şema (`01`), örnek veri (`02`), view, procedure ve trigger (`03`), uygulama rolü (`04`). `db/demo/` kurulumda çalışmaz.
 - `app/`: Flask uygulaması. Tablo tanımları `tables.py`, sorgular `crud.py`, sayfalar `views.py`, giriş `auth.py`.
+- `wsgi.py`: yayındaki sitenin başlangıç dosyası.
 - `scripts/`: kurulum betikleri. `generate_seed.py` örnek veriyi üretir.
 - `tests/`: pytest testleri.
 - `sunum/`: sunum ve proje raporu.
