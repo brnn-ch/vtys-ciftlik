@@ -1,9 +1,3 @@
--- Views, stored procedures and triggers. They run after the tables and the
--- sample data. CREATE OR ALTER lets this file run again without errors.
--- Views cannot use ORDER BY, so the queries that read them sort the rows.
-
--- Stock is not stored in a column: it is everything harvested minus
--- everything sold. Units follow Urun.Birim.
 CREATE OR ALTER VIEW vw_UrunStok AS
 SELECT
     u.UrunId,
@@ -27,8 +21,7 @@ LEFT JOIN (
 ) AS satis ON satis.UrunId = u.UrunId;
 GO
 
--- Harvest per plot and product. Products use different units (kg, adet,
--- demet), so the totals are kept apart per product instead of added up.
+
 CREATE OR ALTER VIEW vw_ParselVerim AS
 SELECT
     p.ParselId,
@@ -49,10 +42,7 @@ JOIN Hasat AS h ON h.EkimId = e.EkimId
 GROUP BY p.ParselId, p.Ad, s.Ad, p.AlanM2, u.UrunId, u.Ad, u.Birim;
 GO
 
--- Revenue, costs and profit per product. Each total is summed in its own
--- subquery: joining sales and costs directly would repeat rows and inflate
--- the sums. The sums are cast to a fixed size: SUM gives DECIMAL(38, x), and
--- subtracting two of those makes SQL Server cut the result to 2 decimals.
+
 CREATE OR ALTER VIEW vw_UrunGelirMaliyet AS
 SELECT
     u.UrunId,
@@ -83,7 +73,7 @@ LEFT JOIN (
 ) AS gubre ON gubre.UrunId = u.UrunId;
 GO
 
--- Customers without sales are listed too, with zero totals.
+
 CREATE OR ALTER VIEW vw_MusteriSatis AS
 SELECT
     m.MusteriId,
@@ -110,7 +100,7 @@ JOIN SatisKalemi AS k ON k.SatisId = s.SatisId
 GROUP BY YEAR(s.Tarih), MONTH(s.Tarih);
 GO
 
--- Water used and harvest per plot area, for every sowing that has a harvest.
+
 CREATE OR ALTER VIEW vw_SulamaVerim AS
 SELECT
     e.EkimId,
@@ -134,7 +124,7 @@ LEFT JOIN (
 ) AS su ON su.EkimId = e.EkimId;
 GO
 
--- Products ranked by revenue. Ranking by quantity would compare kg with adet.
+
 CREATE OR ALTER VIEW vw_EnCokSatanUrun AS
 SELECT
     u.UrunId,
@@ -150,12 +140,7 @@ JOIN SatisKalemi AS k ON k.UrunId = u.UrunId
 GROUP BY u.UrunId, u.Ad, u.Cesit, u.Birim;
 GO
 
--- Error numbers 50001-50099 are this project's own. Each message starts with
--- a code that the app turns into a Turkish message (app/crud.py).
 
--- Adds an item to a sale after checking the stock. The price is the product's
--- list price unless one is given. The stock trigger below checks again, so
--- two sales that run at the same time cannot both use the last stock.
 CREATE OR ALTER PROCEDURE sp_SatisKalemiEkle
     @SatisId    INT,
     @UrunId     INT,
@@ -183,13 +168,12 @@ BEGIN
         ISNULL(@BirimFiyat, (SELECT BirimFiyat FROM Urun WHERE UrunId = @UrunId))
     );
 
-    -- OUTPUT INSERTED is not allowed on a table with triggers. SCOPE_IDENTITY
-    -- gives the id made by this procedure, not one made inside a trigger.
+    
     SELECT CAST(SCOPE_IDENTITY() AS INT) AS SatisKalemiId;
 END;
 GO
 
--- Sales per product between two dates, both days included.
+
 CREATE OR ALTER PROCEDURE sp_TarihAraligiRaporu
     @Baslangic DATE,
     @Bitis     DATE
@@ -217,9 +201,7 @@ BEGIN
 END;
 GO
 
--- Stops any sale that would take a product's stock below zero, whether the
--- item is added by the procedure, by the edit form or by hand. An error in a
--- trigger rolls back the whole transaction, so the item is not saved.
+
 CREATE OR ALTER TRIGGER trg_SatisKalemi_Stok
 ON SatisKalemi
 AFTER INSERT, UPDATE
@@ -237,10 +219,7 @@ BEGIN
 END;
 GO
 
--- A harvest must belong to a sowing that was not cancelled and cannot be
--- dated before the sowing. A CHECK constraint cannot look at another table,
--- so a trigger does this. Deleting or lowering a harvest must not leave less
--- stock than what was already sold.
+
 CREATE OR ALTER TRIGGER trg_Hasat_Kontrol
 ON Hasat
 AFTER INSERT, UPDATE, DELETE

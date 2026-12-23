@@ -1,5 +1,4 @@
--- Tables of the farm database. Running this file again drops and recreates
--- every table, so all data is lost.
+
 
 DROP TABLE IF EXISTS SatisKalemi;
 DROP TABLE IF EXISTS Satis;
@@ -101,8 +100,7 @@ CREATE TABLE Satis (
         CONSTRAINT CK_Satis_OdemeTuru CHECK (OdemeTuru IN ('Nakit', 'Kart', 'Havale'))
 );
 
--- Items belong to their sale, so they are deleted together with it.
--- The price is stored per item because list prices change over time.
+
 CREATE TABLE SatisKalemi (
     SatisKalemiId INT IDENTITY(1, 1) CONSTRAINT PK_SatisKalemi PRIMARY KEY,
     SatisId       INT NOT NULL
@@ -114,8 +112,7 @@ CREATE TABLE SatisKalemi (
     CONSTRAINT UQ_SatisKalemi_Satis_Urun UNIQUE (SatisId, UrunId)
 );
 
--- SQL Server does not index foreign key columns automatically. These columns
--- are used in almost every JOIN.
+
 CREATE INDEX IX_Parsel_SeraId ON Parsel (SeraId);
 CREATE INDEX IX_Ekim_ParselId ON Ekim (ParselId);
 CREATE INDEX IX_Ekim_UrunId ON Ekim (UrunId);
