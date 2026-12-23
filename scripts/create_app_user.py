@@ -1,19 +1,24 @@
 """Create the limited SQL Server login that the web app uses.
 
-Usage: python -m scripts.create_app_user  (after python -m scripts.init_db)
+Usage: python -m scripts.create_app_user [--azure]  (after scripts.init_db)
 
 Connects with the Windows account. Makes a random password if .env has none,
 creates the login (or resets its password), adds the database user to
 rol_uygulama (db/04_app_role.sql) and switches .env to DB_AUTH=sql.
 SQL Server must accept SQL logins (mixed mode); see README.
 No password is printed.
+
+With --azure the user is made inside the database in .env.azure, without a
+server login, and the password goes to .env.azure.
 """
 
+import argparse
 import secrets
 import string
 import sys
 
 from app.db import DATABASE_NAME_PATTERN, database_name, get_connection
+from scripts.azure import AZURE_ENV_PATH, use_azure
 from scripts.setup_env import ENV_PATH, SETTING
 
 DEFAULT_USER = "ciftlik_app"
@@ -32,6 +37,16 @@ DECLARE @Sql NVARCHAR(MAX) =
         ELSE 'ALTER LOGIN ' + QUOTENAME(@Ad)
              + ' WITH PASSWORD = ' + QUOTENAME(@Parola, '''')
     END;
+EXEC sp_executesql @Sql;
+"""
+
+# Azure SQL has no DEFAULT_DATABASE or CHECK_POLICY option. A user with its own
+# password exists only in this database and cannot reach the server.
+AZURE_USER_SQL = """
+DECLARE @Ad SYSNAME = ?, @Parola NVARCHAR(128) = ?;
+DECLARE @Sql NVARCHAR(MAX) =
+    CASE WHEN DATABASE_PRINCIPAL_ID(@Ad) IS NULL THEN 'CREATE' ELSE 'ALTER' END
+    + ' USER ' + QUOTENAME(@Ad) + ' WITH PASSWORD = ' + QUOTENAME(@Parola, '''');
 EXEC sp_executesql @Sql;
 """
 
@@ -100,13 +115,25 @@ def create_login(user, password, database):
         conn.execute(USER_SQL, user, ROLE)
 
 
+def create_azure_user(user, password, database):
+    with get_connection(database, autocommit=True, admin=True) as conn:
+        conn.execute(AZURE_USER_SQL, user, password)
+        conn.execute(USER_SQL, user, ROLE)
+
+
 def main():
-    text = ENV_PATH.read_text(encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--azure", action="store_true")
+    if parser.parse_args().azure:
+        use_azure()
+        path, create = AZURE_ENV_PATH, create_azure_user
+    else:
+        path, create = ENV_PATH, create_login
+    text = path.read_text(encoding="utf-8")
     settings = app_settings(read_env(text))
-    database = database_name()
-    create_login(settings["DB_USER"], settings["DB_PASSWORD"], database)
-    write_env(ENV_PATH, text, settings)
-    print(f"{settings['DB_USER']} kullanıcısı hazır, .env güncellendi.")
+    create(settings["DB_USER"], settings["DB_PASSWORD"], database_name())
+    write_env(path, text, settings)
+    print(f"{settings['DB_USER']} kullanıcısı hazır, {path.name} güncellendi.")
 
 
 if __name__ == "__main__":
