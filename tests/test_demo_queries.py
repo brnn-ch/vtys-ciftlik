@@ -1,5 +1,5 @@
 from app.db import PROJECT_ROOT
-from scripts.init_db import split_batches
+from scripts.init_db import split_batches, sql_files
 
 DEMO_FILE = PROJECT_ROOT / "db" / "demo" / "queries.sql"
 EXPECTED_ERRORS = [50004, 50001, 50001, 50002, 50003, 50005, 50005]
@@ -23,8 +23,7 @@ def snapshot(conn):
 
 
 def test_demo_file_is_not_run_by_init_db():
-    db_dir = PROJECT_ROOT / "db"
-    assert DEMO_FILE not in set(db_dir.glob("*.sql"))
+    assert DEMO_FILE not in sql_files()
 
 
 def test_demo_queries_show_rows_and_errors(tx):

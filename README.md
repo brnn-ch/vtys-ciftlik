@@ -109,7 +109,12 @@ RESTORE DATABASE ciftlik FROM DISK = 'C:\Yedek\ciftlik.bak' WITH REPLACE;
 
 ## Klasörler
 
-- `db/`: şema (`01`), örnek veri (`02`), view, procedure ve trigger (`03`), uygulama rolü (`04`). `db/demo/` kurulumda çalışmaz.
+- `db/`: SQL dosyaları. Kurulum bunları şu sırayla çalıştırır:
+  1. `tablolar/`: her tablo ayrı dosyada. Numaralar kurulum sırasıdır, çünkü yabancı anahtarın gösterdiği tablo önceden kurulmuş olmalı. `00_sil.sql` eski tabloları siler.
+  2. `veri.sql`: örnek veri.
+  3. `viewlar/`, `procedurelar/`, `triggerlar/`: her biri kendi adındaki dosyada.
+  4. `yetki.sql`: uygulamanın veri tabanı rolü.
+- `db/demo/`: SSMS'te gösterilen sorgular, kurulumda çalışmaz.
 - `app/`: Flask uygulaması. Tablo tanımları `tables.py`, sorgular `crud.py`, sayfalar `views.py`, giriş `auth.py`.
 - `wsgi.py`: yayındaki sitenin başlangıç dosyası.
 - `scripts/`: kurulum betikleri. `generate_seed.py` örnek veriyi üretir.

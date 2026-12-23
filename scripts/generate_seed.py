@@ -6,7 +6,7 @@ from app.db import PROJECT_ROOT
 RANDOM_SEED = 42
 START_DATE = date(2025, 1, 6)
 END_DATE = date(2026, 11, 30)
-SEED_FILE = PROJECT_ROOT / "db" / "02_seed.sql"
+SEED_FILE = PROJECT_ROOT / "db" / "veri.sql"
 
 GREENHOUSES = [
     ("Sera 1", 1200, 1, date(2019, 3, 1)),

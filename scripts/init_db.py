@@ -6,8 +6,24 @@ from app.db import PROJECT_ROOT, database_name, get_connection
 from scripts.azure import use_azure
 
 SQL_DIR = PROJECT_ROOT / "db"
+SETUP_ORDER = [
+    "tablolar",
+    "veri.sql",
+    "viewlar",
+    "procedurelar",
+    "triggerlar",
+    "yetki.sql",
+]
 COLLATION = "Turkish_CI_AS"
 BATCH_SEPARATOR = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
+
+
+def sql_files():
+    files = []
+    for name in SETUP_ORDER:
+        path = SQL_DIR / name
+        files += sorted(path.glob("*.sql")) if path.is_dir() else [path]
+    return files
 
 
 def split_batches(sql):
@@ -56,7 +72,7 @@ def main():
     conn = get_connection(name, admin=True)
     try:
         check_collation(conn)
-        for path in sorted(SQL_DIR.glob("*.sql")):
+        for path in sql_files():
             run_sql_file(conn, path)
     except Exception:
         conn.rollback()

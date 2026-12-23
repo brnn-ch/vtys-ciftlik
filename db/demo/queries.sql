@@ -1,8 +1,8 @@
--- Demo script for SSMS: the views, procedures and triggers of db/03_objects.sql.
+-- Demo script for SSMS: the views, procedures and triggers of the db folder.
 -- Select the ciftlik database first. Each block can be run on its own
 -- (select it and press F5). Blocks that change data run inside a transaction
 -- and roll back at the end, so the sample data stays the same.
--- init_db does not run this file: it only reads the .sql files directly in db/.
+-- init_db does not run this file.
 -- To see the query behind a view: EXEC sp_helptext 'vw_ParselVerim';
 
 

@@ -1,0 +1,7 @@
+CREATE TABLE Sera (
+    SeraId        INT IDENTITY(1, 1) CONSTRAINT PK_Sera PRIMARY KEY,
+    Ad            NVARCHAR(50)  NOT NULL CONSTRAINT UQ_Sera_Ad UNIQUE,
+    AlanM2        DECIMAL(10, 2) NOT NULL CONSTRAINT CK_Sera_AlanM2 CHECK (AlanM2 > 0),
+    IsitmaVar     BIT NOT NULL CONSTRAINT DF_Sera_IsitmaVar DEFAULT 0,
+    KurulusTarihi DATE NULL
+);
